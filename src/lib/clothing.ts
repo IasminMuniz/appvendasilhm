@@ -26,6 +26,7 @@ export const STYLES = [
   { value: "Envelope", code: "EV" },
   { value: "Tomara que caia", code: "TQ" },
   { value: "Ombro a ombro", code: "OB" },
+  { value: "Macacão", code: "MA" },
 ] as const;
 
 export const COLORS = [
@@ -33,6 +34,7 @@ export const COLORS = [
   { value: "Off-white", code: "OF" },
   { value: "Preto", code: "PT" },
   { value: "Bege", code: "BG" },
+  { value: "Areia", code: "AR" },
   { value: "Rosa", code: "RS" },
   { value: "Lilás", code: "LL" },
   { value: "Azul", code: "AZ" },

@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildSku, calcMargin } from "./clothing";
 
 describe("buildSku", () => {
+  it("usa MA para Macacão preto liso tamanho G", () => {
+    expect(buildSku({ supplier: "PML Fashion", style: "Macacão", color: "Preto", pattern: "Liso", model_number: 1, size: "G" })).toBe("VE-F01-MA-PT-L01-G");
+  });
+  it("usa AR para Areia em um SKU separado", () => {
+    expect(buildSku({ supplier: "PML Fashion", style: "Macacão", color: "Areia", pattern: "Liso", model_number: 1, size: "G" })).toBe("VE-F01-MA-AR-L01-G");
+  });
   it("monta o exemplo VE-F01-CM-BR-B01-U", () => {
     expect(buildSku({ supplier: "PML Fashion", style: "Camadas/Babados", color: "Branco", pattern: "Bordado", model_number: 1, size: "Único" })).toBe("VE-F01-CM-BR-B01-U");
   });
