@@ -1,152 +1,229 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Download } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { exportDataset, exportFullBackup, listExportJobs } from "@/lib/exports.functions";
-
-const jobsQueryOptions = () =>
-  queryOptions({ queryKey: ["export-jobs"], queryFn: () => listExportJobs() });
+  BACKUP_TABLES,
+  TAB_EXPORT_KEYS,
+  exportFullBackup,
+  exportTabCsv,
+  getBackupPreviewCounts,
+  type TabExportKey,
+  type TableCountInfo,
+} from "@/lib/exports.functions";
 
 export const Route = createFileRoute("/_authenticated/exportacao")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(jobsQueryOptions()),
-  component: ExportPage,
-  head: () => ({
-    meta: [
-      { title: "Exportação e Backup - Plataforma Comercial" },
-      {
-        name: "description",
-        content: "Exporte clientes, leads, produtos, pedidos e orçamentos em CSV ou JSON.",
-      },
-    ],
-  }),
+  component: ExportacaoPage,
 });
 
-function download(fileName: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
+const TAB_LABELS: Record<TabExportKey, string> = {
+  caixa: "Caixa",
+  clientes: "Clientes",
+  produtos: "Produtos",
+  vendas: "Vendas",
+  compras: "Compras",
+  fornecedores: "Fornecedores",
+  despesas: "Despesas",
+  codigos: "Códigos",
+};
+
+function downloadFile(content: string, fileName: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
+  document.body.appendChild(link);
   link.click();
+  link.remove();
   URL.revokeObjectURL(url);
 }
 
-function ExportPage() {
-  const queryClient = useQueryClient();
-  const { data: jobs } = useSuspenseQuery(jobsQueryOptions());
-  const [dataset, setDataset] = useState("customers");
-  const [format, setFormat] = useState("csv");
+function ExportacaoPage() {
+  const [counts, setCounts] = useState<TableCountInfo[]>([]);
+  const [loadingCounts, setLoadingCounts] = useState(true);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["export-jobs"] });
+  const loadCounts = async () => {
+    setLoadingCounts(true);
+    setErrorMsg(null);
+    try {
+      const data = await getBackupPreviewCounts();
+      setCounts(data);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Erro ao carregar contagem das tabelas.",
+      );
+    } finally {
+      setLoadingCounts(false);
+    }
+  };
 
-  const exportMutation = useMutation({
-    mutationFn: exportDataset,
-    onSuccess: (res) => {
-      download(res.fileName, res.content, format === "csv" ? "text/csv" : "application/json");
-      toast.success(`${res.rowCount} registros exportados`);
-      invalidate();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
+  useEffect(() => {
+    loadCounts();
+  }, []);
 
-  const backupMutation = useMutation({
-    mutationFn: exportFullBackup,
-    onSuccess: (res) => {
-      download(res.fileName, res.content, "application/json");
-      toast.success("Backup gerado");
-      invalidate();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
+  const handleFullBackup = async () => {
+    setBusyAction("full");
+    setErrorMsg(null);
+    try {
+      const res = await exportFullBackup();
+      setImageUrls(res.productImageUrls ?? []);
+      downloadFile(res.content, res.fileName, "application/json;charset=utf-8");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Erro ao gerar backup completo.",
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleTabCsv = async (tab: TabExportKey) => {
+    setBusyAction(`tab-${tab}`);
+    setErrorMsg(null);
+    try {
+      const res = await exportTabCsv({ data: { tab } });
+      downloadFile(res.content, res.fileName, "text/csv;charset=utf-8");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : `Erro ao exportar CSV da aba ${TAB_LABELS[tab]}.`,
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDownloadImageUrls = () => {
+    if (!imageUrls.length) return;
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    downloadFile(
+      imageUrls.join("\n"),
+      `urls-imagens-produtos-${dateStamp}.txt`,
+      "text/plain;charset=utf-8",
+    );
+  };
+
+  const totalRows = counts.reduce((acc, item) => acc + item.rowCount, 0);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Exportação e backup</h1>
-        <p className="text-muted-foreground">Exporte dados comerciais respeitando suas permissões.</p>
+    <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Exportação</h1>
+          <p className="text-sm text-muted-foreground">
+            Somente leitura nas tabelas exportadas. Nenhum dado é apagado ou alterado.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={loadCounts}
+            disabled={loadingCounts || busyAction !== null}
+            className="px-4 py-2 rounded border text-sm font-medium disabled:opacity-50"
+          >
+            {loadingCounts ? "Atualizando..." : "Atualizar contagem"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleFullBackup}
+            disabled={loadingCounts || busyAction !== null}
+            className="px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
+          >
+            {busyAction === "full" ? "Gerando JSON..." : "Baixar Backup Completo (JSON)"}
+          </button>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Nova exportação</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-3">
-          <Select value={dataset} onValueChange={setDataset}>
-            <SelectTrigger className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[
-                ["customers", "Clientes"],
-                ["leads", "Leads"],
-                ["products", "Integrações"],
-                ["orders", "Pedidos"],
-                ["quotes", "Orçamentos"],
-              ].map(([value, label]) => (
-                <SelectItem key={value} value={value!}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={format} onValueChange={setFormat}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="csv">CSV</SelectItem>
-              <SelectItem value="json">JSON</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            onClick={() => exportMutation.mutate({ data: { dataset, format } })}
-            disabled={exportMutation.isPending}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Exportar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => backupMutation.mutate({})}
-            disabled={backupMutation.isPending}
-          >
-            Backup completo (JSON)
-          </Button>
-        </CardContent>
-      </Card>
+      {errorMsg && (
+        <div className="p-4 rounded border border-destructive text-destructive text-sm">
+          {errorMsg}
+        </div>
+      )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Histórico de exportações</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {jobs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma exportação realizada.</p>
-          ) : (
-            <div className="divide-y">
-              {jobs.map((job) => (
-                <div key={job.id} className="flex items-center justify-between py-2 text-sm">
-                  <span>{job.file_name}</span>
-                  <span className="text-muted-foreground">
-                    {job.row_count} registros ·{" "}
-                    {new Date(job.created_at).toLocaleString("pt-BR")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <section className="space-y-3 border rounded-lg p-4">
+        <h2 className="text-base font-semibold">CSV por aba do menu</h2>
+        <div className="flex flex-wrap gap-2">
+          {TAB_EXPORT_KEYS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              disabled={loadingCounts || busyAction !== null}
+              onClick={() => handleTabCsv(tab)}
+              className="px-3 py-2 rounded border text-sm hover:bg-muted disabled:opacity-50"
+            >
+              {busyAction === `tab-${tab}` ? `Baixando ${TAB_LABELS[tab]}...` : `CSV - ${TAB_LABELS[tab]}`}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3 border rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">URLs das fotos dos produtos</h2>
+          <p className="text-sm text-muted-foreground">
+            As URLs vão dentro do JSON completo e também podem ser baixadas em lista (.txt) após gerar o backup.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={imageUrls.length === 0 || busyAction !== null}
+          onClick={handleDownloadImageUrls}
+          className="px-3 py-2 rounded border text-sm font-medium hover:bg-muted disabled:opacity-50"
+        >
+          Baixar URLs das fotos ({imageUrls.length})
+        </button>
+      </section>
+
+      <section className="space-y-3 border rounded-lg p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold">
+            Contagem de linhas por tabela ({BACKUP_TABLES.length} tabelas)
+          </h2>
+          <span className="text-sm font-medium">Total de linhas: {totalRows}</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="border-b text-left">
+                <th className="py-2 pr-4">Tabela</th>
+                <th className="py-2 pr-4">Status</th>
+                <th className="py-2 text-right">Linhas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BACKUP_TABLES.map((table) => {
+                const info = counts.find((c) => c.table === table);
+                const exists = info?.exists ?? true;
+                const rowCount = info?.rowCount ?? 0;
+
+                return (
+                  <tr key={table} className="border-b last:border-b-0">
+                    <td className="py-2 pr-4 font-mono text-xs">{table}</td>
+                    <td className="py-2 pr-4 text-xs">
+                      {loadingCounts ? (
+                        "Verificando..."
+                      ) : !exists ? (
+                        <span className="text-muted-foreground">Não existe (ignorada)</span>
+                      ) : info?.error ? (
+                        <span className="text-destructive">{info.error}</span>
+                      ) : (
+                        <span>OK</span>
+                      )}
+                    </td>
+                    <td className="py-2 text-right font-medium">
+                      {loadingCounts ? "—" : rowCount}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
