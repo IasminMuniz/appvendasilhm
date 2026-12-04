@@ -8,3 +8,9 @@
 
 - [x] Cadastrar Vestido Longo Floral Verde CJ90 pelo formulário, sem fornecedor, com custo R$ 75,00 e preço R$ 100,00.
 - [x] Registrar compra recebida de uma unidade e conferir estoque; SKU e modelo permanecem em branco até preencher o fornecedor.
+
+# Padronização dos nomes por modelo
+
+- [x] Listar os 12 produtos e propor 6 grupos, com códigos MC27, CJ90, LB48, VB63, BF15 e TM82.
+- [ ] Aguardar a confirmação da tabela e das divergências de cor antes de alterar produtos.
+- [ ] Após o OK, aplicar somente nomes e observações e conferir o resultado final.
