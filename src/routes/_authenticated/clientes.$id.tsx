@@ -47,6 +47,7 @@ import {
   formatDate,
 } from "@/lib/commercial-constants";
 import { SIZES } from "@/lib/clothing";
+import { RecordDates } from "@/components/record-dates";
 
 const customerQueryOptions = (id: string) =>
   queryOptions({
@@ -215,6 +216,7 @@ function CustomerDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">{c.name}</h1>
+          <RecordDates createdAt={c.created_at} />
           <p className="text-muted-foreground">
             {[c.phone, c.company_name, c.document && `CPF ${c.document}`]
               .filter(Boolean)

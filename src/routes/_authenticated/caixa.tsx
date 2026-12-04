@@ -17,6 +17,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { deleteContribution, getCashFlow, saveContribution } from "@/lib/finance.functions";
 import { saveCashPlan } from "@/lib/store.functions";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
+import { RecordDates } from "@/components/record-dates";
+import { storeToday } from "@/lib/store-dates";
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const cashQuery = (month: string) =>
@@ -109,7 +111,7 @@ function CashPage() {
   });
 
   const [aporte, setAporte] = useState({
-    contribution_date: new Date().toISOString().slice(0, 10),
+    contribution_date: storeToday(),
     amount: "",
     description: "",
   });
@@ -270,10 +272,11 @@ function CashPage() {
             <ul className="divide-y">
               {data.contributions.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 py-2">
-                  <span>
-                    {formatDate(c.date)}
+                  <div>
+                    Aporte: {formatDate(c.date)}
                     {c.description ? ` · ${c.description}` : ""}
-                  </span>
+                    <RecordDates createdAt={c.created_at} />
+                  </div>
                   <span className="flex items-center gap-2">
                     <span className="font-semibold">{formatCurrency(c.amount)}</span>
                     <Button

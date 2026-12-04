@@ -13,6 +13,7 @@ import { bulkDeleteProducts } from "@/lib/bulk-delete.functions";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { formatCurrency } from "@/lib/commercial-constants";
 import { useState } from "react";
+import { RecordDates } from "@/components/record-dates";
 
 const integrationsQueryOptions = () =>
   queryOptions({
@@ -189,6 +190,7 @@ function IntegrationsPage() {
                       <p className="text-xs text-muted-foreground">{integration.condition_notes}</p>
                     )}
                     <p className="font-mono text-xs text-muted-foreground">{integration.sku ?? "Sem SKU"}</p>
+                    <RecordDates createdAt={integration.created_at} />
                     <p className="text-sm text-muted-foreground">
                       {[integration.style, integration.color, integration.pattern, integration.size && `Tam. ${integration.size}`, `${Number(integration.stock ?? 0)} em estoque`]
                         .filter(Boolean)

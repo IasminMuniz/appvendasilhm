@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OptionsMenu, useBulkSelection } from "@/components/bulk-select";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
+import { RecordDates } from "@/components/record-dates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import {
@@ -444,6 +445,7 @@ function OpportunitiesPage() {
                         {o.products?.name ? ` · ${o.products.name}` : ""} · Previsão{" "}
                         {formatDate(o.expected_close_date)}
                       </p>
+                      <RecordDates createdAt={o.created_at} />
                     </div>
                   </div>
                   <div className="flex items-center gap-3">

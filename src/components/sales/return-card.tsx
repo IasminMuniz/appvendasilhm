@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { registerOrderReturn } from "@/lib/orders.functions";
 import { RETURN_REASONS, RETURN_TYPES, returnTypeLabel } from "@/lib/returns";
+import { formatStoreDateTime } from "@/lib/store-dates";
 
 interface ReturnInfo {
   id: string;
@@ -77,7 +78,7 @@ export function OrderReturnCard({ order }: { order: ReturnInfo }) {
           {order.return_notes && <p className="text-muted-foreground">{order.return_notes}</p>}
           {order.returned_at && (
             <p className="text-xs text-muted-foreground">
-              Registrada em {new Date(order.returned_at).toLocaleDateString("pt-BR")}
+              Registrada em {formatStoreDateTime(order.returned_at)}
             </p>
           )}
           {order.return_type === "troca" && (

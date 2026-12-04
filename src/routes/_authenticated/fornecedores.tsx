@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { suppliersQueryOptions } from "@/components/products/product-form";
 import { deleteSupplier, saveSupplier } from "@/lib/store.functions";
+import { RecordDates } from "@/components/record-dates";
 
 export const Route = createFileRoute("/_authenticated/fornecedores")({
   loader: ({ context }) => context.queryClient.ensureQueryData(suppliersQueryOptions),
@@ -145,6 +146,7 @@ function SuppliersPage() {
                       "Sem contato cadastrado"}
                   </p>
                   {s.notes && <p className="text-sm">{s.notes}</p>}
+                  <RecordDates createdAt={s.created_at} />
                 </div>
                 {s.id && (
                   <div className="flex items-center gap-1">

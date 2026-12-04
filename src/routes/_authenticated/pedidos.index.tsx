@@ -14,6 +14,8 @@ import { listOrders } from "@/lib/orders.functions";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { ORDER_STATUS_LABELS, formatCurrency } from "@/lib/commercial-constants";
 import { returnTypeLabel } from "@/lib/returns";
+import { RecordDates } from "@/components/record-dates";
+import { formatStoreDate } from "@/lib/store-dates";
 
 const statusVariants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   novo: "secondary",
@@ -162,7 +164,7 @@ function OrdersPage() {
                   <Link
                     to="/pedidos/$id"
                     params={{ id: order.id }}
-                    className="flex flex-1 items-center justify-between hover:bg-accent/50"
+                    className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 hover:bg-accent/50"
                   >
                     <div>
                       <p className="font-medium">
@@ -173,13 +175,18 @@ function OrdersPage() {
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {[
-                          new Date(order.created_at ?? "").toLocaleDateString("pt-BR"),
                           order.channel,
                           order.payment_method,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
+                      <RecordDates createdAt={order.created_at} />
+                      {order.returned_at && (
+                        <p className="text-xs text-muted-foreground">
+                          {order.return_type === "troca" ? "Troca" : "Devolução"}: {formatStoreDate(order.returned_at)}
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <Badge variant={statusVariants[order.status ?? "novo"] ?? "outline"}>

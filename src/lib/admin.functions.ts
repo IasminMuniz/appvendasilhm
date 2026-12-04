@@ -48,7 +48,7 @@ export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
     const [{ data: profiles, error }, { data: roles }] = await Promise.all([
-      context.supabase.from("profiles").select("id, full_name, email, supervisor_id").order("full_name"),
+      context.supabase.from("profiles").select("id, full_name, email, supervisor_id, created_at").order("full_name"),
       context.supabase.from("user_roles").select("user_id, role"),
     ]);
     if (error) throw new Error(error.message);
@@ -62,6 +62,7 @@ export const listUsers = createServerFn({ method: "GET" })
     return (profiles ?? []).map((p) => ({
       id: p.id,
       full_name: p.full_name,
+      created_at: p.created_at,
       email: p.email,
       supervisor_id: p.supervisor_id,
       supervisor_name: p.supervisor_id ? nameMap.get(p.supervisor_id) ?? null : null,

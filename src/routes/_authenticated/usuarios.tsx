@@ -36,6 +36,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { OptionsMenu, bulkDeleteToastMessage, useBulkSelection } from "@/components/bulk-select";
 import { ROLE_LABELS } from "@/lib/commercial-constants";
+import { RecordDates } from "@/components/record-dates";
 
 const usersQueryOptions = () =>
   queryOptions({
@@ -322,6 +323,7 @@ function UsersPage() {
                 <div>
                 <p className="font-medium">{u.full_name || u.email}</p>
                 <p className="text-sm text-muted-foreground">{u.email}</p>
+                <RecordDates createdAt={u.created_at} />
 
                 <div className="mt-1 flex flex-wrap gap-1">
                   {u.roles.length ? (

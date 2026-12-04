@@ -14,6 +14,7 @@ export interface SupplierRow {
   phone: string | null;
   instagram: string | null;
   notes: string | null;
+  created_at?: string | null;
 }
 
 /** Lê os fornecedores; se a tabela ainda não existir, usa a lista padrão. */

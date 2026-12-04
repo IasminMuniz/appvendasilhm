@@ -46,6 +46,8 @@ import { OptionsMenu, bulkDeleteToastMessage, useBulkSelection } from "@/compone
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { bulkDeleteLeads } from "@/lib/bulk-delete.functions";
 import { LeadFollowUp } from "@/components/leads/lead-followup";
+import { RecordDates } from "@/components/record-dates";
+import { formatStoreDate } from "@/lib/store-dates";
 
 import {
   CEP_ERROR,
@@ -632,6 +634,7 @@ function LeadsPage() {
                     {lead.company && (
                       <p className="text-xs text-muted-foreground">{lead.company}</p>
                     )}
+                    <RecordDates createdAt={lead.created_at} />
                     {(lead.city || lead.state) && (
                       <p className="text-xs text-muted-foreground">
                         {[lead.city, lead.state].filter(Boolean).join(" / ")}
@@ -644,7 +647,7 @@ function LeadsPage() {
                     {lead.expected_close_date && (
                       <p className="text-xs text-muted-foreground">
                         Previsão:{" "}
-                        {new Date(lead.expected_close_date).toLocaleDateString("pt-BR")}
+                        {formatStoreDate(lead.expected_close_date)}
                       </p>
                     )}
                     {lead.loss_reason && (
@@ -656,7 +659,7 @@ function LeadsPage() {
                       <p className="mt-1 text-xs text-muted-foreground">
                         {lead.next_action}
                         {lead.next_action_date
-                          ? ` (${new Date(lead.next_action_date).toLocaleDateString("pt-BR")})`
+                          ? ` (${formatStoreDate(lead.next_action_date)})`
                           : ""}
                       </p>
                     )}
@@ -665,7 +668,7 @@ function LeadsPage() {
                         <Badge className="text-[10px]">
                           Convertido em cliente
                           {lead.converted_at
-                            ? ` em ${new Date(lead.converted_at).toLocaleDateString("pt-BR")}`
+                            ? ` em ${formatStoreDate(lead.converted_at)}`
                             : ""}
                         </Badge>
                       ) : (

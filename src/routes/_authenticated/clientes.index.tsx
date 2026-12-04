@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { OptionsMenu, bulkDeleteToastMessage, useBulkSelection } from "@/components/bulk-select";
 import { bulkDeleteCustomers } from "@/lib/bulk-delete.functions";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
+import { RecordDates } from "@/components/record-dates";
 
 const customersQueryOptions = () =>
   queryOptions({
@@ -29,7 +30,14 @@ export const Route = createFileRoute("/_authenticated/clientes/")({
   ),
   notFoundComponent: () => <p>Nenhum cliente encontrado.</p>,
   head: () => ({
-    meta: [{ title: "Clientes - Vendas Comercial" }],
+    meta: [
+      { title: "Clientes - Nexus 360" },
+      { name: "description", content: "Clientes da loja, contatos e data de cadastro." },
+      { property: "og:title", content: "Clientes - Nexus 360" },
+      { property: "og:description", content: "Consulte os clientes e suas datas de cadastro." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
   }),
 });
 
@@ -136,6 +144,7 @@ function CustomersPage() {
                     onClick={() => navigate({ to: "/clientes/$id", params: { id: customer.id } })}
                   >
                     <p className="font-medium">{customer.name}</p>
+                    <RecordDates createdAt={customer.created_at} />
                     <p className="text-sm text-muted-foreground">
                       {[
                         customer.phone,

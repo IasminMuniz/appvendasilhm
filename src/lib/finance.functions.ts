@@ -780,6 +780,7 @@ export const getCashFlow = createServerFn({ method: "GET" })
       contributions: contributions.map((c) => ({
         id: c.id,
         date: c.contribution_date,
+        created_at: c.created_at,
         amount: n(c.amount),
         description: c.description ?? "",
       })),

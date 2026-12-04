@@ -36,6 +36,8 @@ import {
 } from "@/lib/finance.functions";
 import { EXPENSE_CATEGORIES } from "@/lib/store-metrics";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
+import { RecordDates } from "@/components/record-dates";
+import { storeToday } from "@/lib/store-dates";
 
 const expensesQuery = () => queryOptions({ queryKey: ["expenses"], queryFn: () => listExpenses() });
 
@@ -72,7 +74,7 @@ type Form = {
 type StatusFilter = "Todas" | Status;
 
 const ALL_MONTHS = "todos";
-const today = () => new Date().toISOString().slice(0, 10);
+const today = storeToday;
 const empty = (): Form => ({
   expense_date: today(),
   purchase_date: today(),
@@ -319,6 +321,7 @@ function ExpensesPage() {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
+                      <RecordDates createdAt={x.created_at} />
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge

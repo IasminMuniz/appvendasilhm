@@ -14,3 +14,9 @@
 - [x] Listar os 12 produtos e propor 6 grupos, com códigos MC27, CJ90, LB48, VB63, BF15 e TM82.
 - [ ] Aguardar a confirmação da tabela e das divergências de cor antes de alterar produtos.
 - [ ] Após o OK, aplicar somente nomes e observações e conferir o resultado final.
+
+# Datas dos cadastros
+
+- [ ] Conferir o registro automático da data de cadastro.
+- [ ] Exibir data de cadastro em produtos, fornecedores, clientes, vendas, compras e despesas, preservando datas e status específicos.
+- [ ] Validar as telas com registros reais e os testes de datas.

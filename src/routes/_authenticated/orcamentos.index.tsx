@@ -11,6 +11,8 @@ import { bulkDeleteQuotes } from "@/lib/bulk-delete.functions";
 import { listQuotes } from "@/lib/quotes.functions";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { QUOTE_STATUS_LABELS, formatCurrency } from "@/lib/commercial-constants";
+import { RecordDates } from "@/components/record-dates";
+import { formatStoreDate } from "@/lib/store-dates";
 
 
 const quotesQueryOptions = () =>
@@ -21,11 +23,15 @@ export const Route = createFileRoute("/_authenticated/orcamentos/")({
   component: QuotesPage,
   head: () => ({
     meta: [
-      { title: "Orçamentos - Plataforma Comercial" },
+      { title: "Orçamentos - Nexus 360" },
       {
         name: "description",
         content: "Crie, aprove e converta orçamentos comerciais em pedidos com PDF e envio por e-mail.",
       },
+      { property: "og:title", content: "Orçamentos - Nexus 360" },
+      { property: "og:description", content: "Orçamentos, datas de cadastro, validade e status." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
@@ -139,9 +145,11 @@ function QuotesPage() {
                         #{quote.number} · {quote.customers?.company_name || quote.customers?.name}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {new Date(quote.created_at).toLocaleDateString("pt-BR")} · Desconto{" "}
+                        Desconto{" "}
                         {Number(quote.discount_percent ?? 0)}%
                       </p>
+                      <RecordDates createdAt={quote.created_at} />
+                      {quote.valid_until && <p className="text-xs text-muted-foreground">Validade: {formatStoreDate(quote.valid_until)}</p>}
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="font-semibold">

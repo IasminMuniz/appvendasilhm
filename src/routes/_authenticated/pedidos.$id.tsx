@@ -35,6 +35,8 @@ import { OrderPaymentsCard } from "@/components/sales/payment-plan";
 import { OrderReturnCard } from "@/components/sales/return-card";
 import { returnTypeLabel } from "@/lib/returns";
 import { useState } from "react";
+import { RecordDates } from "@/components/record-dates";
+import { formatStoreDateTime } from "@/lib/store-dates";
 
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, formatCurrency } from "@/lib/commercial-constants";
 
@@ -55,6 +57,10 @@ export const Route = createFileRoute("/_authenticated/pedidos/$id")({
         name: "description",
         content: "Itens, canal, lucro, status e histórico da venda.",
       },
+      { property: "og:title", content: "Detalhes da venda - Nexus 360" },
+      { property: "og:description", content: "Datas, pagamentos, entrega e devolução da venda." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
@@ -150,9 +156,7 @@ function OrderDetailPage() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Venda {data.orderCode}</h1>
-          <p className="text-muted-foreground">
-            {new Date(order.created_at).toLocaleDateString("pt-BR")}
-          </p>
+          <RecordDates createdAt={order.created_at} />
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
@@ -296,7 +300,7 @@ function OrderDetailPage() {
                     {ORDER_STATUS_LABELS[entry.to_status] ?? entry.to_status}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {entry.changed_by_name} · {new Date(entry.created_at).toLocaleString("pt-BR")}
+                    {entry.changed_by_name} · {formatStoreDateTime(entry.created_at)}
                   </p>
                   {entry.note && <p className="text-xs text-muted-foreground">{entry.note}</p>}
                 </div>

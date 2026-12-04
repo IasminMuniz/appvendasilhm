@@ -37,6 +37,8 @@ import { PAYMENT_METHODS } from "@/lib/sales";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { COLORS, PATTERNS, SIZES, STYLES } from "@/lib/clothing";
+import { RecordDates } from "@/components/record-dates";
+import { storeToday } from "@/lib/store-dates";
 
 const purchasesQuery = () =>
   queryOptions({ queryKey: ["purchases"], queryFn: () => listPurchases() });
@@ -95,7 +97,7 @@ const emptyNewProduct = (): NewProductForm => ({
   size: "Único",
   price: "",
 });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = storeToday;
 const emptyItem = (): ItemForm => ({ product_id: "", description: "", quantity: "1", unit: "" });
 const itemTotal = (i: ItemForm) =>
   Math.round(Number(i.unit || 0) * Number(i.quantity || 1) * 100) / 100;
@@ -271,13 +273,14 @@ function PurchasesPage() {
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {[
-                        formatDate(p.purchase_date),
+                        `Compra: ${formatDate(p.purchase_date)}`,
                         p.payment_method,
                         Number(p.freight ?? 0) > 0 && `Frete ${formatCurrency(Number(p.freight))}`,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
+                    <RecordDates createdAt={p.created_at} />
                     {p.purchase_items.length > 0 ? (
                       <div className="overflow-x-auto rounded-md border">
                         <table className="w-full text-sm">

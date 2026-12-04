@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Use the shared store-dates helpers for calendar dates and timestamp display: literal dates must not shift, and timestamps must use the store timezone consistently across SSR and browsers.
+- Show immutable registration timestamps through RecordDates, independently of operational dates and statuses, so editing a record never replaces its registration date.

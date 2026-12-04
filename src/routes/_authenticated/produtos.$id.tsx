@@ -22,6 +22,7 @@ import { ProductForm, productToFormValues } from "@/components/products/product-
 import { ProductImages } from "@/components/products/product-images";
 import { buildAdText } from "@/lib/ad-text";
 import { Textarea } from "@/components/ui/textarea";
+import { RecordDates } from "@/components/record-dates";
 import {
   Dialog,
   DialogContent,
@@ -210,6 +211,7 @@ function EditIntegrationPage() {
       <Card>
         <CardHeader>
           <CardTitle>Editar produto</CardTitle>
+          <RecordDates createdAt={integration.created_at} />
           <p className="text-sm text-muted-foreground">
             Atualizado em: {formatDateTime(integration.updated_at)}
           </p>

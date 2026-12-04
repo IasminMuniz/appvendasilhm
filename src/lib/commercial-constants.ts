@@ -1,3 +1,5 @@
+import { formatStoreDate, formatStoreDateTime } from "./store-dates";
+
 export const LEAD_STAGES = [
   { value: "novo", label: "Novo Lead" },
   { value: "contato_realizado", label: "Contato Realizado" },
@@ -215,8 +217,7 @@ export function formatCurrency(value: number): string {
 }
 
 export function formatDate(value?: string | null): string {
-  if (!value) return "—";
-  return new Date(value).toLocaleDateString("pt-BR");
+  return formatStoreDate(value);
 }
 
 /** Rótulos dos eventos internos do Nexus 360 (uso na interface). */
@@ -316,8 +317,7 @@ export function integrationStatusVariant(status?: string | null) {
 }
 
 export function formatDateTime(value?: string | null): string {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("pt-BR");
+  return formatStoreDateTime(value);
 }
 
 /* ------------------------------------------------------------------ */
