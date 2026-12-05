@@ -20,3 +20,9 @@
 - [x] Conferir o registro automático da data de cadastro.
 - [x] Exibir data de cadastro em produtos, fornecedores, clientes, vendas, compras e despesas, preservando datas e status específicos.
 - [x] Validar as telas com registros reais e os testes de datas.
+
+# Consulta de códigos
+
+- [ ] Exibir produtos com seus nomes atuais, SKUs e códigos de modelo já cadastrados.
+- [ ] Pesquisar produtos e todos os códigos de referência na aba Códigos.
+- [ ] Verificar buscas com registros reais no computador e no celular, sem alterar produtos.

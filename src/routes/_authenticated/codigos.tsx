@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { RecordSearch } from "@/components/record-search";
+import { RecordDates } from "@/components/record-dates";
 import {
   Table,
   TableBody,
@@ -11,16 +13,25 @@ import {
 } from "@/components/ui/table";
 import { suppliersQueryOptions } from "@/components/products/product-form";
 import { COLORS, PATTERNS, SIZES, STYLES } from "@/lib/clothing";
+import { listProducts } from "@/lib/products.functions";
+import { matchesCodeSearch, productCodeFields, productModelCodes } from "@/lib/code-catalog";
+
+const productsQueryOptions = queryOptions({ queryKey: ["products"], queryFn: () => listProducts() });
 
 export const Route = createFileRoute("/_authenticated/codigos")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(suppliersQueryOptions),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(suppliersQueryOptions),
+      context.queryClient.ensureQueryData(productsQueryOptions),
+    ]);
+  },
   component: CodesPage,
   head: () => ({
     meta: [
       { title: "Códigos - Nexus 360" },
-      { name: "description", content: "Consulta dos códigos usados no SKU das peças." },
+      { name: "description", content: "Catálogo de produtos, códigos de modelo, SKUs e referências da loja Nexus 360." },
       { property: "og:title", content: "Códigos - Nexus 360" },
-      { property: "og:description", content: "Estrutura do SKU e tabelas de códigos." },
+      { property: "og:description", content: "Pesquise nomes de produtos, modelos, fornecedores, estilos, cores e SKUs." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -45,11 +56,8 @@ function CodeTable({
   rows: readonly { code: string; label: string }[];
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="min-w-0 space-y-3">
+        <h2 className="text-lg font-semibold">{title}</h2>
         <Table>
           <TableHeader>
             <TableRow>
@@ -66,29 +74,64 @@ function CodeTable({
             ))}
           </TableBody>
         </Table>
-      </CardContent>
-    </Card>
+    </section>
   );
 }
 
 function CodesPage() {
   const { data: suppliers } = useSuspenseQuery(suppliersQueryOptions);
+  const { data: products } = useSuspenseQuery(productsQueryOptions);
+  const [query, setQuery] = useState("");
   const toRows = (l: readonly { value: string; code: string }[]) =>
     l.map((i) => ({ code: i.code, label: i.value }));
+  const groups = [
+    { title: "Categorias", rows: [{ code: "VE", label: "Vestido / peças do catálogo" }] },
+    { title: "Fornecedores", rows: suppliers.map((s) => ({ code: s.code, label: s.name })) },
+    { title: "Estilos", rows: toRows(STYLES) },
+    { title: "Cores", rows: toRows(COLORS) },
+    { title: "Padrões", rows: toRows(PATTERNS) },
+    { title: "Tamanhos", rows: SIZES.map((s) => ({ code: s === "Único" ? "U" : s, label: s })) },
+  ].map((group) => ({ ...group, rows: group.rows.filter((row) => matchesCodeSearch([row.code, row.label], query)) }));
+  const filteredProducts = products.filter((product) => matchesCodeSearch(productCodeFields(product), query));
+  const hasResults = filteredProducts.length > 0 || groups.some((group) => group.rows.length > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Códigos</h1>
-        <p className="text-muted-foreground">Como o SKU de cada peça é montado.</p>
+        <h1 className="text-3xl font-bold">Códigos</h1>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Estrutura do SKU</CardTitle>
-          <p className="font-mono text-2xl font-semibold">VE-F01-CM-BR-B01-U</p>
-        </CardHeader>
-        <CardContent>
+      <RecordSearch query={query} onQueryChange={setQuery} suggestions={[]} placeholder="Pesquisar por produto, modelo, SKU ou estilo" />
+
+      {filteredProducts.length > 0 && <section className="min-w-0 space-y-3">
+        <h2 className="text-lg font-semibold">Produtos <span className="text-sm font-normal text-muted-foreground">({filteredProducts.length})</span></h2>
+        <Table>
+          <TableHeader><TableRow>
+            <TableHead>Produto</TableHead><TableHead>Código do modelo</TableHead><TableHead>SKU</TableHead><TableHead>Detalhes</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>{filteredProducts.map((product) => <TableRow key={product.id}>
+            <TableCell className="min-w-48 whitespace-normal">
+              <Link to="/produtos/$id" params={{ id: product.id }} className="font-medium text-primary hover:underline">{product.name}</Link>
+              <RecordDates createdAt={product.created_at} />
+            </TableCell>
+            <TableCell className="font-mono">{productModelCodes(product).join(", ") || "Não informado"}
+              {product.code && <div className="mt-1 text-xs text-muted-foreground">Código: {product.code}</div>}
+            </TableCell>
+            <TableCell className="min-w-40 break-all whitespace-normal font-mono">{product.sku || "Não preenchido"}</TableCell>
+            <TableCell className="min-w-40 whitespace-normal text-muted-foreground">{[product.supplier, product.style, product.color, product.pattern, product.size].filter(Boolean).join(" · ")}</TableCell>
+          </TableRow>)}</TableBody>
+        </Table>
+      </section>}
+
+      {!hasResults && <p className="py-8 text-center text-muted-foreground">Nenhum código ou produto encontrado.</p>}
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {groups.filter((group) => group.rows.length > 0).map((group) => <CodeTable key={group.title} title={group.title} rows={group.rows} />)}
+      </div>
+
+      {!query.trim() && <section className="min-w-0 space-y-3 border-t pt-6">
+          <h2 className="text-lg font-semibold">Estrutura do SKU</h2>
+          <p className="break-all font-mono text-xl font-semibold">VE-F01-CM-BR-B01-U</p>
           <Table>
             <TableHeader>
               <TableRow>
@@ -107,22 +150,7 @@ function CodesPage() {
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <CodeTable
-          title="Fornecedores"
-          rows={suppliers.map((s) => ({ code: s.code, label: s.name }))}
-        />
-        <CodeTable title="Estilos" rows={toRows(STYLES)} />
-        <CodeTable title="Cores" rows={toRows(COLORS)} />
-        <CodeTable title="Padrões" rows={toRows(PATTERNS)} />
-        <CodeTable
-          title="Tamanhos"
-          rows={SIZES.map((s) => ({ code: s === "Único" ? "U" : s, label: s }))}
-        />
-      </div>
+      </section>}
     </div>
   );
 }
