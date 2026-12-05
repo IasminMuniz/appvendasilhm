@@ -31,11 +31,15 @@ export const Route = createFileRoute("/_authenticated/metas")({
   component: GoalsPage,
   head: () => ({
     meta: [
-      { title: "Metas - Plataforma Comercial" },
+      { title: "Metas - Nexus 360" },
       {
         name: "description",
         content: "Defina metas por vendedor e período e acompanhe o percentual atingido.",
       },
+      { property: "og:title", content: "Metas - Nexus 360" },
+      { property: "og:description", content: "Metas comerciais por período e responsável." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

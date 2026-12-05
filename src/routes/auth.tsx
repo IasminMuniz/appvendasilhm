@@ -21,10 +21,12 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Entrar - Vendas Comercial" },
+      { title: "Entrar - Nexus 360" },
       { name: "description", content: "Acesse sua conta no app de vendas comercial." },
-      { property: "og:title", content: "Entrar - Vendas Comercial" },
+      { property: "og:title", content: "Entrar - Nexus 360" },
       { property: "og:description", content: "Acesse sua conta no app de vendas comercial." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

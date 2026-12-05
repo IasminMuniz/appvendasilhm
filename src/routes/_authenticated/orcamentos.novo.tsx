@@ -40,11 +40,15 @@ export const Route = createFileRoute("/_authenticated/orcamentos/novo")({
   component: NewQuotePage,
   head: () => ({
     meta: [
-      { title: "Novo Orçamento - Plataforma Comercial" },
+      { title: "Novo orçamento - Nexus 360" },
       {
         name: "description",
         content: "Monte propostas com itens, descontos e condições comerciais.",
       },
+      { property: "og:title", content: "Novo orçamento - Nexus 360" },
+      { property: "og:description", content: "Cadastre uma proposta comercial para seu cliente." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

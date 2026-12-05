@@ -28,11 +28,15 @@ export const Route = createFileRoute("/_authenticated/orcamentos/$id")({
   component: QuoteDetailPage,
   head: () => ({
     meta: [
-      { title: "Orçamento - Plataforma Comercial" },
+      { title: "Detalhes do orçamento - Nexus 360" },
       {
         name: "description",
         content: "Detalhes da proposta, fluxo de aprovação de desconto, PDF e envio ao cliente.",
       },
+      { property: "og:title", content: "Detalhes do orçamento - Nexus 360" },
+      { property: "og:description", content: "Consulte itens, aprovações e condições da proposta." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

@@ -17,6 +17,6 @@
 
 # Datas dos cadastros
 
-- [ ] Conferir o registro automático da data de cadastro.
-- [ ] Exibir data de cadastro em produtos, fornecedores, clientes, vendas, compras e despesas, preservando datas e status específicos.
-- [ ] Validar as telas com registros reais e os testes de datas.
+- [x] Conferir o registro automático da data de cadastro.
+- [x] Exibir data de cadastro em produtos, fornecedores, clientes, vendas, compras e despesas, preservando datas e status específicos.
+- [x] Validar as telas com registros reais e os testes de datas.

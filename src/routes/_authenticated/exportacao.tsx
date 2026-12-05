@@ -12,6 +12,14 @@ import {
 
 export const Route = createFileRoute("/_authenticated/exportacao")({
   component: ExportacaoPage,
+  head: () => ({ meta: [
+    { title: "Exportação - Nexus 360" },
+    { name: "description", content: "Exporte os cadastros e registros da loja em CSV ou backup completo." },
+    { property: "og:title", content: "Exportação - Nexus 360" },
+    { property: "og:description", content: "Exportação e backup dos registros comerciais." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 const TAB_LABELS: Record<TabExportKey, string> = {

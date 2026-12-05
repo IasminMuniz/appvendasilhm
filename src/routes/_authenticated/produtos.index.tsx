@@ -85,8 +85,8 @@ function IntegrationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight">Produtos</h1>
           <p className="text-muted-foreground">
             Peças da loja com SKU, custo, preço e margem.
@@ -158,7 +158,7 @@ function IntegrationsPage() {
           ) : (
             <div className="divide-y">
               {visible.map((integration) => (
-                <div key={integration.id} className="flex items-center justify-between gap-3 py-3">
+                <div key={integration.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <Checkbox
                     checked={selection.isSelected(integration.id)}
                     onCheckedChange={() => selection.toggle(integration.id)}
@@ -173,7 +173,7 @@ function IntegrationsPage() {
                   </div>
                   <button
                     type="button"
-                    className="flex-1 text-left hover:opacity-80"
+                    className="min-w-0 flex-1 break-words text-left hover:opacity-80"
                     onClick={() =>
                       navigate({ to: "/produtos/$id", params: { id: integration.id } })
                     }
@@ -197,7 +197,7 @@ function IntegrationsPage() {
                         .join(" · ")}
                     </p>
                   </button>
-                  <div className="flex items-center gap-3">
+                  <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
                     <div className="text-right text-sm">
                       <p className="font-medium">{formatCurrency(Number(integration.price ?? 0))}</p>
                       <p className="text-muted-foreground">

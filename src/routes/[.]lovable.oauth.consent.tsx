@@ -40,6 +40,14 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     return data;
   },
   component: Consent,
+  head: () => ({ meta: [
+    { title: "Autorizar conexão - Nexus 360" },
+    { name: "description", content: "Revise e autorize uma conexão com sua conta Nexus 360." },
+    { property: "og:title", content: "Autorizar conexão - Nexus 360" },
+    { property: "og:description", content: "Autorização de acesso à sua conta comercial." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   errorComponent: ({ error }) => (
     <main className="flex min-h-screen items-center justify-center px-4">
       <p className="text-sm text-destructive">
