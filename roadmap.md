@@ -23,6 +23,6 @@
 
 # Consulta de códigos
 
-- [ ] Exibir produtos com seus nomes atuais, SKUs e códigos de modelo já cadastrados.
-- [ ] Pesquisar produtos e todos os códigos de referência na aba Códigos.
-- [ ] Verificar buscas com registros reais no computador e no celular, sem alterar produtos.
+- [x] Exibir produtos com seus nomes atuais, SKUs e códigos de modelo já cadastrados.
+- [x] Pesquisar produtos e todos os códigos de referência na aba Códigos.
+- [x] Verificar buscas com registros reais no computador e no celular, sem alterar produtos.
