@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ProductForm, emptyProduct, productToFormValues } from "@/components/products/product-form";
+import { ProductForm, newProductFormValues, productToFormValues } from "@/components/products/product-form";
 import { createProduct, getProduct } from "@/lib/products.functions";
 import { clearDraft } from "@/hooks/use-draft";
 
@@ -37,7 +37,10 @@ function NewProductPage() {
 
   const source = useQuery({
     queryKey: ["product", copiar],
-    queryFn: () => getProduct({ data: { id: copiar! } }),
+    queryFn: () => {
+      if (!copiar) throw new Error("Produto de origem não informado.");
+      return getProduct({ data: { id: copiar } });
+    },
     enabled: !!copiar,
   });
   const original = source.data?.product;
@@ -57,10 +60,8 @@ function NewProductPage() {
     onError: (err) => setError(err instanceof Error ? err.message : "Erro ao criar produto."),
   });
 
-  // Na cópia: mesmos dados, mas o Modelo nº é recalculado para não repetir o SKU.
-  const initial = original
-    ? { ...productToFormValues(original), model_number: null }
-    : emptyProduct;
+  // Novos cadastros, inclusive cópias, começam sem fornecedor escolhido.
+  const initial = newProductFormValues(original ? productToFormValues(original) : undefined);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

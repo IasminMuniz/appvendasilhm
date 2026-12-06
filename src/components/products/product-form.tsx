@@ -31,7 +31,7 @@ export interface ProductFormValues {
 
 export const emptyProduct: ProductFormValues = {
   name: "", description: "", price: 0, cost: 0, stock: 0, active: true,
-  supplier: "PML Fashion", style: "", color: "", pattern: "", size: "", model_number: null,
+  supplier: "", style: "", color: "", pattern: "", size: "", model_number: null,
   condition: "novo", condition_notes: "",
 };
 
@@ -54,6 +54,10 @@ export function productToFormValues(p: any): ProductFormValues {
     condition: p.condition === "seminovo" ? "seminovo" : "novo",
     condition_notes: p.condition_notes ?? "",
   };
+}
+
+export function newProductFormValues(source?: ProductFormValues): ProductFormValues {
+  return { ...(source ?? emptyProduct), supplier: "", model_number: null };
 }
 
 function Pick({ id, label, value, options, onChange }: {
