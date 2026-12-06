@@ -30,6 +30,6 @@
 # Cadastro de quatro vestidos
 
 - [x] Cadastrar e conferir VT21 pelo formulário, com fornecedor em branco, estilo Midi, cor Marrom (opção mais próxima de Terracota) e estoque 1.
-- [ ] Aguardar os fornecedores de VR07, VL15 e VF32.
-- [ ] Cadastrar cada produto pelo formulário com as opções mais próximas, sem alterar outros campos ou produtos existentes.
-- [ ] Conferir os quatro registros salvos e confirmar seus nomes.
+- [x] Receber autorização para deixar os fornecedores de VR07, VL15 e VF32 em branco.
+- [x] Cadastrar cada produto pelo formulário com as opções mais próximas, sem alterar outros campos ou produtos existentes; VR07 Camadas/Babados/Rosa/Bordado, VL15 Camadas/Babados/Vermelho/Liso, VF32 Longo/Multicolor/Estampado.
+- [x] Conferir os quatro registros salvos e confirmar seus nomes; todos sem fornecedor e com estoque 1.
