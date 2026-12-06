@@ -30,19 +30,21 @@ export const STYLES = [
 ] as const;
 
 export const COLORS = [
-  { value: "Branco", code: "BR" },
-  { value: "Off-white", code: "OF" },
-  { value: "Preto", code: "PT" },
-  { value: "Bege", code: "BG" },
-  { value: "Areia", code: "AR" },
-  { value: "Rosa", code: "RS" },
-  { value: "Lilás", code: "LL" },
-  { value: "Azul", code: "AZ" },
-  { value: "Verde", code: "VD" },
-  { value: "Vermelho", code: "VM" },
   { value: "Amarelo", code: "AM" },
+  { value: "Areia", code: "AR" },
+  { value: "Azul", code: "AZ" },
+  { value: "Bege", code: "BG" },
+  { value: "Branco", code: "BR" },
+  { value: "Laranja", code: "LJ" },
+  { value: "Lilás", code: "LL" },
   { value: "Marrom", code: "MR" },
   { value: "Multicolor", code: "MC" },
+  { value: "Off-white", code: "OF" },
+  { value: "Preto", code: "PT" },
+  { value: "Rosa", code: "RS" },
+  { value: "Terracota", code: "TC" },
+  { value: "Verde", code: "VD" },
+  { value: "Vermelho", code: "VM" },
 ] as const;
 
 export const PATTERNS = [
