@@ -26,3 +26,9 @@
 - [x] Exibir produtos com seus nomes atuais, SKUs e códigos de modelo já cadastrados.
 - [x] Pesquisar produtos e todos os códigos de referência na aba Códigos.
 - [x] Verificar buscas com registros reais no computador e no celular, sem alterar produtos.
+
+# Cadastro de quatro vestidos
+
+- [ ] Aguardar os fornecedores de VT21, VR07, VL15 e VF32.
+- [ ] Cadastrar cada produto pelo formulário com as opções mais próximas, sem alterar outros campos ou produtos existentes.
+- [ ] Conferir os quatro registros salvos e confirmar seus nomes.
