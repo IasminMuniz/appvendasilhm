@@ -27,6 +27,7 @@ export const STYLES = [
   { value: "Tomara que caia", code: "TQ" },
   { value: "Ombro a ombro", code: "OB" },
   { value: "Macacão", code: "MA" },
+  { value: "Sapato boneca", code: "SB" },
 ] as const;
 
 export const COLORS = [
@@ -55,7 +56,7 @@ export const PATTERNS = [
 
 export const SIZES = [
   "Único", "PP", "P", "M", "G", "GG", "XG", "G1", "G2", "G3",
-  "34", "36", "38", "40", "42", "44", "46", "48",
+  "34", "36", "38", "40", "42", "44", "46", "48", "35", "37", "39", "41", "43",
 ] as const;
 
 type Coded = readonly { value: string; code: string }[];
