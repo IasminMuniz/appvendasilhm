@@ -9,7 +9,7 @@ Tudo entra em uma única entrega, só acrescentando: vendas, caixa, produtos, cl
 - O botão "Gerar anúncio" já existe na tela do produto: será evoluído, não refeito em outro lugar.
 - A venda já tem número, forma de pagamento e tipo de entrega; o cliente já tem campo de documento, que servirá como CPF opcional no recibo.
 - Já existe o estilo "Sapato boneca" (código SB), usado em 1 produto (Sapato Boneca Preto SP10). O código SB será mantido para a opção "Boneca", e o SKU desse produto não muda.
-- Já existe o fornecedor "Peça Própria (Seminovo)" com código F05, usado nesse mesmo sapato. Ele fica intacto.
+- Já existe o fornecedor "Peça Própria (Seminovo)" com código F05. Ele será o único fornecedor para as suas peças próprias; nenhum fornecedor novo será criado.
 
 ## Parte A: Cadastro e anúncio
 
@@ -19,16 +19,18 @@ Tudo entra em uma única entrega, só acrescentando: vendas, caixa, produtos, cl
 4. Estilo conforme o tipo:
    - Sapato mostra somente: Salto grosso, Salto fino, Meia pata, Plataforma, Anabela, Rasteira, Sapatilha, Boneca, Scarpin, Tênis, Pedraria, Fivela, Tira no peito do pé.
    - Os outros tipos mostram as opções atuais (Mini/Curto, Midi, Longo etc.).
+   - No Sapato a escolha é múltipla (por exemplo Boneca + Salto grosso), na ordem em que você marcar. Nos outros tipos continua sendo uma única opção.
+   - O SKU usa a primeira opção escolhida; as demais não mudam o código.
    - Ao trocar o tipo, um estilo que não pertence a ele é limpo para ser escolhido de novo.
    - Cada opção de calçado ganha um código de 2 letras sem repetir os atuais, para o SKU continuar sendo gerado no mesmo formato em todos os tipos: SG, SF, MP, PL, AN, RA, ST, SB, SC, TN, PD, FV, TP.
    - A aba Códigos passa a listar também os estilos de calçado, os tipos e os materiais.
-5. Fornecedor "Peça própria": novo fornecedor com o próximo código livre, F07. Custo continua podendo ficar zerado. Novos cadastros seguem começando com fornecedor em branco.
+5. Fornecedor das peças próprias: usar o "Peça Própria (Seminovo)" (F05) já cadastrado, sem criar outro. Custo continua podendo ficar zerado. Novos cadastros seguem começando com fornecedor em branco.
 6. Gerador de anúncio (na tela do produto):
    - Seletor "Tipo de anúncio": Venda informal ou Venda em plataforma.
    - Texto puro e botão "Copiar anúncio".
    - Título = nome do produto, nos dois tipos.
    - Frase de condição exatamente como você escreveu (Novo / Seminovo).
-   - Características: Material, Cor, Padrão e estilo, cada linha só se o campo estiver preenchido; depois o Tamanho.
+   - Características: Material, Cor, Padrão e estilo, cada linha só se o campo estiver preenchido; depois o Tamanho. No Sapato, cada estilo escolhido vira um tópico próprio.
    - Venda informal acrescenta Entrega no Metrô, "Data e horário combinados previamente" e "Pagamento: Pix (Não aceito dinheiro)".
    - Venda em plataforma termina no Tamanho: sem Metrô, envio, frete, prazo ou pagamento.
    - Saem do texto: transportadoras, Correios, envio para todo o Brasil, cartão/parcelamento, medidas e o trecho "veste do 36 ao 42".
@@ -51,14 +53,12 @@ Tudo entra em uma única entrega, só acrescentando: vendas, caixa, produtos, cl
 - Produtos (cadastro, edição, detalhe com o gerador de anúncio, e lista)
 - Compras (cadastro rápido de produto dentro da compra passa a pedir o tipo)
 - Códigos
-- Fornecedores (novo registro "Peça própria")
 - Vendas (lista, detalhe e formulário)
 - Recibos (nova, no menu lateral)
 
 ## Pontos de atenção
 
 - As 3 vendas atuais não têm recibo; cada uma recebe número quando você clicar em "Gerar recibo" pela primeira vez, na ordem em que forem geradas.
-- Ficam dois fornecedores de peça própria: o atual "Peça Própria (Seminovo)" F05 e o novo "Peça própria" F07. Se preferir usar só o F05, me avise ao rejeitar o plano e eu ajusto.
 - Alterar as configurações (estações, CNPJ, observação) exige perfil de administrador ou gerente, como as demais configurações da loja.
 
 ## Detalhes técnicos
@@ -68,7 +68,8 @@ Tudo entra em uma única entrega, só acrescentando: vendas, caixa, produtos, cl
   - `orders.delivery_place text` e `orders.delivery_date date`, ambos nulos.
   - Tabela `sale_receipts` (`receipt_number` único, `order_id` único, `issued_by`, `issued_at`), com GRANTs e RLS: leitura e criação por quem acessa a venda, sem UPDATE nem DELETE.
   - Função `issue_receipt(order_id)` que devolve o recibo existente ou cria o próximo número sob trava (`max + 1` com advisory lock, e não sequence, para não pular números).
-  - Inserção do fornecedor F07 "Peça própria".
+  - `products.style_extras text[] not null default '{}'`: estilos adicionais do Sapato; `products.style` continua guardando a primeira opção, que é a usada no SKU.
+  - Nenhuma alteração na tabela de fornecedores.
 - `store_settings`: chaves novas `ad_settings` (estações) e `receipt_settings` (loja, CNPJ, observação), lidas por funções de servidor com valores padrão.
 - `src/lib/clothing.ts`: `PRODUCT_TYPES`, `MATERIALS`, `SHOE_STYLES`, `stylesFor(type)`; `buildSku` procura o código nas duas listas e segue aceitando o valor legado "Sapato boneca".
 - `src/lib/ad-text.ts`: `buildAdText(product, kind, settings)` para os dois tipos.
@@ -76,5 +77,5 @@ Tudo entra em uma única entrega, só acrescentando: vendas, caixa, produtos, cl
 - O recibo lê sempre os dados atuais da venda; só o número e a data de emissão ficam gravados.
 - Atualizar juntos os dois caminhos de criação de produto (Produtos e Compras) e as ferramentas de integração que criam produtos, usando Vestido como padrão.
 - Datas via `store-dates`; data de emissão via `RecordDates`.
-- Testes: SKU de calçado e do legado SB, opções por tipo, os dois textos de anúncio, texto do recibo (sem custo/lucro, CANCELADO, observação de seminovo) e numeração sem repetição.
+- Testes: SKU de calçado e do legado SB (usando a primeira opção quando há várias), opções por tipo, tópicos do anúncio com vários estilos, os dois textos de anúncio, texto do recibo (sem custo/lucro, CANCELADO, observação de seminovo) e numeração sem repetição.
 - Conferência final no app: cadastrar um sapato, gerar os dois anúncios, emitir recibo de uma venda, baixar PDF e buscar no histórico.
