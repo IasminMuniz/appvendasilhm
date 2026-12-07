@@ -37,7 +37,7 @@ import { PAYMENT_METHODS } from "@/lib/sales";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
 import { recordSearchFields } from "@/lib/search";
-import { COLORS, PATTERNS, SIZES, STYLES } from "@/lib/clothing";
+import { COLORS, DEFAULT_PRODUCT_TYPE, PATTERNS, PRODUCT_TYPES, SIZES, stylesFor } from "@/lib/clothing";
 import { RecordDates } from "@/components/record-dates";
 import { storeToday } from "@/lib/store-dates";
 
@@ -63,6 +63,7 @@ export const Route = createFileRoute("/_authenticated/compras")({
 /** unit = preço de UMA peça; o total do item é calculado (unit × quantidade). */
 type NewProductForm = {
   name: string;
+  product_type: (typeof PRODUCT_TYPES)[number];
   style: string;
   color: string;
   pattern: string;
@@ -92,6 +93,7 @@ const NO_PRODUCT = "__none__";
 const NEW_PRODUCT = "__new__";
 const emptyNewProduct = (): NewProductForm => ({
   name: "",
+  product_type: DEFAULT_PRODUCT_TYPE,
   style: "",
   color: "",
   pattern: "Liso",
@@ -669,10 +671,30 @@ function NewProductFields({
           onChange={(e) => set({ name: e.target.value })}
         />
       </label>
+      <label className="space-y-1">
+        <span className="text-xs text-muted-foreground">Tipo de produto</span>
+        <Select
+          value={value.product_type}
+          onValueChange={(v) =>
+            set({ product_type: v as NewProductForm["product_type"], style: "" })
+          }
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PRODUCT_TYPES.map((o) => (
+              <SelectItem key={o} value={o}>
+                {o}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </label>
       {pick(
         "style",
         "Estilo",
-        STYLES.map((x) => x.value),
+        stylesFor(value.product_type).map((x) => x.value),
       )}
       {pick(
         "color",

@@ -5,7 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { COLORS, PATTERNS, SIZES, STYLES, buildSku, calcMargin } from "@/lib/clothing";
+import {
+  COLORS, DEFAULT_PRODUCT_TYPE, MATERIALS, PATTERNS, PRODUCT_TYPES, SIZES,
+  type ProductType, buildSku, calcMargin, isShoe, normalizeStyle, productStyles, stylesFor,
+} from "@/lib/clothing";
 import { getNextModelNumber, listSuppliers } from "@/lib/store.functions";
 import { useDraft } from "@/hooks/use-draft";
 import { DraftNotice } from "@/components/draft-notice";
@@ -18,7 +21,12 @@ export interface ProductFormValues {
   stock: number;
   active: boolean;
   supplier: string;
+  product_type: ProductType;
+  material: string;
+  /** Primeiro estilo: é o que entra no SKU. */
   style: string;
+  /** Estilos adicionais (só no Sapato). */
+  style_extras: string[];
   color: string;
   pattern: string;
   size: string;
@@ -31,7 +39,7 @@ export interface ProductFormValues {
 
 export const emptyProduct: ProductFormValues = {
   name: "", description: "", price: 0, cost: 0, stock: 0, active: true,
-  supplier: "", style: "", color: "", pattern: "", size: "", model_number: null,
+  supplier: "", product_type: DEFAULT_PRODUCT_TYPE, material: "", style: "", style_extras: [], color: "", pattern: "", size: "", model_number: null,
   condition: "novo", condition_notes: "",
 };
 
@@ -46,7 +54,12 @@ export function productToFormValues(p: any): ProductFormValues {
     stock: Number(p.stock ?? 0),
     active: p.active ?? true,
     supplier: p.supplier ?? "",
-    style: p.style ?? "",
+    product_type: (PRODUCT_TYPES as readonly string[]).includes(p.product_type)
+      ? p.product_type
+      : DEFAULT_PRODUCT_TYPE,
+    material: p.material ?? "",
+    style: normalizeStyle(p.style),
+    style_extras: productStyles(p).slice(1),
     color: p.color ?? "",
     pattern: p.pattern ?? "",
     size: p.size ?? "",
@@ -123,6 +136,26 @@ export function ProductForm({ initial, submitLabel, pending, error, onSubmit, pr
   const cost = Number(f.cost || 0);
   const model = f.model_number === "" ? null : Number(f.model_number);
   const sku = buildSku({ ...f, model_number: model }, suppliers);
+  const shoe = isShoe(f.product_type);
+  const styleOptions = stylesFor(f.product_type);
+  const chosenStyles = productStyles(f);
+  /** Troca o tipo e limpa os estilos que não pertencem a ele. */
+  const setType = (type: ProductType) => {
+    const allowed = stylesFor(type).map((s) => s.value);
+    const kept = productStyles({ ...f, product_type: "Sapato" }).filter((s) => allowed.includes(s));
+    setCombo({
+      product_type: type,
+      style: kept[0] ?? "",
+      style_extras: isShoe(type) ? kept.slice(1) : [],
+    });
+  };
+  /** Marca/desmarca um estilo de calçado, mantendo a ordem em que foram escolhidos. */
+  const toggleShoeStyle = (value: string) => {
+    const next = chosenStyles.includes(value)
+      ? chosenStyles.filter((s) => s !== value)
+      : [...chosenStyles, value];
+    setCombo({ style: next[0] ?? "", style_extras: next.slice(1) });
+  };
   const margin = calcMargin(price, cost);
 
   return (
@@ -144,6 +177,23 @@ export function ProductForm({ initial, submitLabel, pending, error, onSubmit, pr
       <div className="space-y-2">
         <Label htmlFor="name">Nome do produto *</Label>
         <Input id="name" required value={f.name} onChange={(e) => set({ name: e.target.value })} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Pick
+          id="product_type"
+          label="Tipo de produto *"
+          value={f.product_type}
+          options={PRODUCT_TYPES.map((t) => ({ value: t, label: t }))}
+          onChange={(v) => setType(v as ProductType)}
+        />
+        <Pick
+          id="material"
+          label="Material"
+          value={f.material}
+          options={MATERIALS.map((m) => ({ value: m, label: m }))}
+          onChange={(v) => set({ material: v })}
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -178,7 +228,9 @@ export function ProductForm({ initial, submitLabel, pending, error, onSubmit, pr
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Pick id="supplier" label="Fornecedor" value={f.supplier} options={withCode(suppliers)} onChange={(v) => setCombo({ supplier: v })} />
-        <Pick id="style" label="Estilo" value={f.style} options={withCode(STYLES)} onChange={(v) => setCombo({ style: v })} />
+        {!shoe && (
+          <Pick id="style" label="Estilo" value={f.style} options={withCode(styleOptions)} onChange={(v) => setCombo({ style: v, style_extras: [] })} />
+        )}
         <Pick id="color" label="Cor" value={f.color} options={withCode(COLORS)} onChange={(v) => setCombo({ color: v })} />
         <Pick id="pattern" label="Padrão" value={f.pattern} options={withCode(PATTERNS)} onChange={(v) => setCombo({ pattern: v })} />
         <Pick id="size" label="Tamanho" value={f.size} options={SIZES.map((s) => ({ value: s, label: s }))} onChange={(v) => set({ size: v })} />
@@ -188,6 +240,32 @@ export function ProductForm({ initial, submitLabel, pending, error, onSubmit, pr
           <p className="text-xs text-muted-foreground">Preenchido sozinho com o próximo número livre para peças com o mesmo fornecedor, estilo, cor e padrão.</p>
         </div>
       </div>
+
+      {shoe && (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Estilo do calçado</legend>
+          <p className="text-xs text-muted-foreground">
+            Marque todas as características. A primeira marcada entra no SKU
+            {chosenStyles[0] ? `: ${chosenStyles[0]}` : ""}.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {styleOptions.map((o) => {
+              const pos = chosenStyles.indexOf(o.value);
+              return (
+                <label key={o.value} className="flex items-center gap-2 rounded-md border p-2 text-sm">
+                  <Checkbox checked={pos >= 0} onCheckedChange={() => toggleShoeStyle(o.value)} />
+                  <span className="min-w-0 flex-1">{o.value} ({o.code})</span>
+                  {pos >= 0 && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {pos === 0 ? "1ª · no SKU" : `${pos + 1}ª`}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <div className="rounded-md border bg-muted/40 p-3">
         <p className="text-xs text-muted-foreground">SKU gerado automaticamente</p>

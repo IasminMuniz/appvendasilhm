@@ -29,6 +29,9 @@ export interface SaleInfoValues {
   channel: string;
   payment_method: string;
   delivery_method: string;
+  /** Local e data combinados para a entrega no Metrô (aparecem no recibo). */
+  delivery_place?: string;
+  delivery_date?: string;
   other_costs: string;
   other_cost_type: string;
   /** Usar embalagem nesta venda? Desligado por padrão. */
@@ -43,6 +46,8 @@ export const emptySaleInfo: SaleInfoValues = {
   channel: "",
   payment_method: "",
   delivery_method: "",
+  delivery_place: "",
+  delivery_date: "",
   other_costs: "0",
   other_cost_type: "",
   include_packaging: false,
@@ -236,6 +241,29 @@ export function SaleFields({
         onChange={(v) => set({ delivery_method: v })}
       />
       <div />
+      {value.delivery_method === "Estação do metrô" && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="delivery_place">Local de entrega</Label>
+            <Input
+              id="delivery_place"
+              maxLength={120}
+              placeholder="Ex.: Estação Tatuapé"
+              value={value.delivery_place ?? ""}
+              onChange={(e) => set({ delivery_place: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="delivery_date">Data de entrega combinada</Label>
+            <Input
+              id="delivery_date"
+              type="date"
+              value={value.delivery_date ?? ""}
+              onChange={(e) => set({ delivery_date: e.target.value })}
+            />
+          </div>
+        </>
+      )}
       <div className="space-y-2">
         <Label htmlFor="other_costs">Outros custos (R$)</Label>
         <Input
@@ -342,6 +370,8 @@ export function SaleSummary({
 
 export const toSaleInput = ({ packaging_items: _items, ...v }: SaleInfoValues) => ({
   ...v,
+  delivery_place: v.delivery_method === "Estação do metrô" ? (v.delivery_place ?? "") : "",
+  delivery_date: v.delivery_method === "Estação do metrô" ? (v.delivery_date ?? "") : "",
   other_costs: Number(v.other_costs || 0),
   packaging_value: v.include_packaging ? Number(v.packaging_value || 0) : 0,
 });

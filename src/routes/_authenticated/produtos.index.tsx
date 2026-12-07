@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { productStyles } from "@/lib/clothing";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import { ImageIcon, Plus } from "lucide-react";
@@ -195,7 +196,7 @@ function IntegrationsPage() {
                     <p className="font-mono text-xs text-muted-foreground">{integration.sku ?? "Sem SKU"}</p>
                     <RecordDates createdAt={integration.created_at} />
                     <p className="text-sm text-muted-foreground">
-                      {[integration.style, integration.color, integration.pattern, integration.size && `Tam. ${integration.size}`, `${Number(integration.stock ?? 0)} em estoque`]
+                      {[integration.product_type, integration.material, productStyles(integration).join(" + "), integration.color, integration.pattern, integration.size && `Tam. ${integration.size}`, `${Number(integration.stock ?? 0)} em estoque`]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

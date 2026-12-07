@@ -162,6 +162,13 @@
       "when": 1795660000000,
       "tag": "0022_aporte_inicial_e_remove_prolabore",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796686103428,
+      "tag": "0023_product_type_material_receipts",
+      "breakpoints": true
     }
   ]
 }

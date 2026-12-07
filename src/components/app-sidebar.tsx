@@ -14,6 +14,7 @@ import {
   BookOpen,
   Wallet,
   PackageSearch,
+  ReceiptText,
 } from "lucide-react";
 
 import {
@@ -38,6 +39,7 @@ const items = [
   { title: "Clientes", url: "/clientes", icon: Users },
   { title: "Produtos", url: "/produtos", icon: Shirt },
   { title: "Vendas", url: "/pedidos", icon: ShoppingCart },
+  { title: "Recibos", url: "/recibos", icon: ReceiptText },
   { title: "Compras", url: "/compras", icon: PackagePlus },
   { title: "Fornecedores", url: "/fornecedores", icon: Truck },
   { title: "Cotar Frete", url: "/frete", icon: PackageSearch },

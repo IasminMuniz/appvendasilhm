@@ -60,6 +60,13 @@ const saleInfoSchema = z.object({
   channel: z.string().max(60).optional().or(z.literal("")),
   payment_method: z.string().max(60).optional().or(z.literal("")),
   delivery_method: z.string().max(80).optional().or(z.literal("")),
+  /** Local e data combinados, usados na entrega no Metrô e no recibo. */
+  delivery_place: z.string().max(120).optional().or(z.literal("")),
+  delivery_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .or(z.literal("")),
   other_costs: z.coerce.number().min(0).default(0),
   other_cost_type: z.string().max(80).optional().or(z.literal("")),
   include_packaging: z.boolean().default(false),
@@ -88,6 +95,8 @@ function saleColumns(
     channel: info.channel || null,
     payment_method: info.payment_method || null,
     delivery_method: info.delivery_method || null,
+    delivery_place: info.delivery_place || null,
+    delivery_date: info.delivery_date || null,
     other_costs: info.other_costs,
     other_cost_type: info.other_cost_type || null,
     channel_fee: r.channelFee,

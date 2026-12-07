@@ -5,6 +5,7 @@ import { SUPPLIERS, nextModelNumber, nextSupplierCode } from "@/lib/clothing";
 import { DEFAULT_PACKAGING_COST, normalizePackagingItems } from "@/lib/sales";
 import { type CashPlan, normalizePlan } from "@/lib/cash";
 import { recalcOrders } from "@/lib/order-recalc";
+import { normalizeAdSettings } from "@/lib/ad-text";
 
 export interface SupplierRow {
   id: string | null;
@@ -274,3 +275,31 @@ export const saveCashPlan = createServerFn({ method: "POST" })
 export const getCashPlan = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => fetchCashPlan(context.supabase));
+
+/** Configuração dos anúncios: estações do Metrô usadas em todos os anúncios informais. */
+export const getAdSettings = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("store_settings")
+      .select("value")
+      .eq("key", "ad_settings")
+      .maybeSingle();
+    return normalizeAdSettings(data?.value);
+  });
+
+export const saveAdSettings = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((d) =>
+    z.object({ metroStations: z.string().trim().min(1, "Informe as estações").max(600) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("store_settings").upsert({
+      key: "ad_settings",
+      value: data,
+      updated_by: context.userId,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("Só administradores e gerentes podem alterar as estações.");
+    return { ok: true };
+  });

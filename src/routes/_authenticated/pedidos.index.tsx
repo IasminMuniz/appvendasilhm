@@ -1,4 +1,5 @@
 import { saleCode } from "@/lib/sales";
+import { ReceiptButton } from "@/components/sales/receipt-button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
@@ -198,6 +199,7 @@ function OrdersPage() {
                       </div>
                     </div>
                   </Link>
+                  <ReceiptButton orderId={order.id} compact />
                 </div>
               ))}
             </div>

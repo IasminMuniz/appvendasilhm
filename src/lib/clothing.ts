@@ -30,6 +30,64 @@ export const STYLES = [
   { value: "Sapato boneca", code: "SB" },
 ] as const;
 
+/** Tipos de produto do cadastro. Produtos antigos sem tipo contam como Vestido. */
+export const PRODUCT_TYPES = [
+  "Vestido", "Saia", "Sapato", "Blusa", "Calça", "Conjunto", "Bolsa", "Acessório",
+] as const;
+export type ProductType = (typeof PRODUCT_TYPES)[number];
+export const DEFAULT_PRODUCT_TYPE: ProductType = "Vestido";
+
+export const MATERIALS = [
+  "Camurça", "Algodão", "Linho", "Viscose", "Couro", "Sintético", "Renda", "Leise",
+] as const;
+
+/** Estilos de calçado: só aparecem quando o tipo é Sapato (escolha múltipla). */
+export const SHOE_STYLES = [
+  { value: "Salto grosso", code: "SG" },
+  { value: "Salto fino", code: "SF" },
+  { value: "Meia pata", code: "MP" },
+  { value: "Plataforma", code: "PL" },
+  { value: "Anabela", code: "AN" },
+  { value: "Rasteira", code: "RA" },
+  { value: "Sapatilha", code: "ST" },
+  { value: "Boneca", code: "SB" },
+  { value: "Scarpin", code: "SC" },
+  { value: "Tênis", code: "TN" },
+  { value: "Pedraria", code: "PD" },
+  { value: "Fivela", code: "FV" },
+  { value: "Tira no peito do pé", code: "TP" },
+] as const;
+
+/** Nome antigo do estilo de calçado, mantido para os produtos já salvos (mesmo código SB). */
+export const LEGACY_SHOE_STYLE = "Sapato boneca";
+
+export const isShoe = (type?: string | null) => type === "Sapato";
+
+/** Converte o nome antigo do estilo de calçado no atual. */
+export const normalizeStyle = (style?: string | null) =>
+  style === LEGACY_SHOE_STYLE ? "Boneca" : (style ?? "");
+
+/** Opções de estilo conforme o tipo: calçados para Sapato, as de roupa para os demais. */
+export function stylesFor(type?: string | null): readonly { value: string; code: string }[] {
+  return isShoe(type) ? SHOE_STYLES : STYLES.filter((s) => s.value !== LEGACY_SHOE_STYLE);
+}
+
+/**
+ * Estilos escolhidos, em ordem e sem repetição: o primeiro vai no SKU.
+ * Só o Sapato aceita mais de um; nos outros tipos vale apenas o primeiro.
+ */
+export function productStyles(p: {
+  product_type?: string | null;
+  style?: string | null;
+  style_extras?: readonly string[] | null;
+}): string[] {
+  const first = normalizeStyle(p.style);
+  if (!first) return [];
+  if (!isShoe(p.product_type)) return [first];
+  const all = [first, ...(p.style_extras ?? []).map((s) => normalizeStyle(s))];
+  return all.filter((s, i) => s && all.indexOf(s) === i);
+}
+
 export const COLORS = [
   { value: "Amarelo", code: "AM" },
   { value: "Areia", code: "AR" },
@@ -75,7 +133,7 @@ export interface SkuInput {
 /** VE-[fornecedor]-[estilo]-[cor]-[padrão][modelo 2 dígitos]-[tamanho]; null se incompleto. */
 export function buildSku(i: SkuInput, suppliers: Coded = SUPPLIERS): string | null {
   const s = codeOf(suppliers, i.supplier);
-  const st = codeOf(STYLES, i.style);
+  const st = codeOf(STYLES, i.style) ?? codeOf(SHOE_STYLES, i.style);
   const c = codeOf(COLORS, i.color);
   const p = codeOf(PATTERNS, i.pattern);
   const m = i.model_number;

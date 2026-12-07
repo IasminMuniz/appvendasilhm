@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { suppliersQueryOptions } from "@/components/products/product-form";
-import { COLORS, PATTERNS, SIZES, STYLES } from "@/lib/clothing";
+import { COLORS, LEGACY_SHOE_STYLE, MATERIALS, PATTERNS, PRODUCT_TYPES, SHOE_STYLES, SIZES, STYLES } from "@/lib/clothing";
 import { listProducts } from "@/lib/products.functions";
 import { matchesCodeSearch, productCodeFields, productModelCodes } from "@/lib/code-catalog";
 import { recordSearchFields } from "@/lib/search";
@@ -98,7 +98,10 @@ function CodesPage() {
         searchFields: recordSearchFields(s),
       })),
     },
-    { title: "Estilos", rows: toRows(STYLES) },
+    { title: "Tipos de produto", rows: PRODUCT_TYPES.map((t) => ({ code: "—", label: t })) },
+    { title: "Estilos", rows: toRows(STYLES.filter((s) => s.value !== LEGACY_SHOE_STYLE)) },
+    { title: "Estilos de calçado", rows: toRows(SHOE_STYLES) },
+    { title: "Materiais", rows: MATERIALS.map((m) => ({ code: "—", label: m })) },
     { title: "Cores", rows: toRows(COLORS) },
     { title: "Padrões", rows: toRows(PATTERNS) },
     { title: "Tamanhos", rows: SIZES.map((s) => ({ code: s === "Único" ? "U" : s, label: s })) },

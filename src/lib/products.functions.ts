@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { z } from "zod";
 import { recalcSalesForProducts } from "@/lib/order-recalc";
 import { recountStock } from "@/lib/stock.server";
-import { buildSku, calcMargin } from "@/lib/clothing";
+import { PRODUCT_TYPES, buildSku, calcMargin, isShoe, normalizeStyle, productStyles } from "@/lib/clothing";
 import { fetchSuppliers } from "@/lib/store.functions";
 
 const specSchema = z.object({ label: z.string().max(120), value: z.string().max(300) });
@@ -35,6 +35,10 @@ const productSchema = z.object({
   cost: z.coerce.number().min(0).default(0),
   condition: z.enum(["novo", "seminovo"]).default("novo"),
   condition_notes: z.string().max(300).optional().or(z.literal("")),
+  product_type: z.enum(PRODUCT_TYPES, { message: "Escolha o tipo de produto" }),
+  material: z.string().max(40).optional().or(z.literal("")),
+  /** Estilos adicionais do Sapato; o primeiro estilo (campo style) é o que entra no SKU. */
+  style_extras: z.array(z.string().max(80)).max(12).default([]),
 });
 
 /**
@@ -64,10 +68,15 @@ function clothingFields(
   d: z.infer<typeof productSchema>,
   suppliers: { value: string; code: string }[],
 ) {
-  const sku = buildSku(d, suppliers);
+  const styles = productStyles(d);
+  const style = isShoe(d.product_type) ? (styles[0] ?? "") : normalizeStyle(d.style);
+  const sku = buildSku({ ...d, style }, suppliers);
   return {
     supplier: d.supplier || null,
-    style: d.style || null,
+    product_type: d.product_type,
+    material: d.material || null,
+    style: style || null,
+    style_extras: styles.slice(1),
     color: d.color || null,
     pattern: d.pattern || null,
     size: d.size || null,

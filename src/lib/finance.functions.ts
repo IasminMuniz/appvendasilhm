@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { z } from "zod";
-import { buildSku, calcMargin, nextModelNumber } from "@/lib/clothing";
+import { DEFAULT_PRODUCT_TYPE, PRODUCT_TYPES, buildSku, calcMargin, nextModelNumber } from "@/lib/clothing";
 import { fetchSuppliers } from "@/lib/store.functions";
 import { recountStock } from "@/lib/stock.server";
 import { recalcOrders, recalcSalesForProducts, saleDeductionsOf } from "@/lib/order-recalc";
@@ -18,6 +18,7 @@ const newProductSchema = z.object({
   pattern: z.string().max(80).optional().or(z.literal("")),
   size: z.string().max(20).optional().or(z.literal("")),
   price: z.coerce.number().min(0).default(0),
+  product_type: z.enum(PRODUCT_TYPES).default(DEFAULT_PRODUCT_TYPE),
 });
 
 const purchaseItemSchema = z.object({
@@ -78,6 +79,7 @@ async function ensureProductFromPurchase(
     .from("products")
     .insert({
       name: np.name,
+      product_type: np.product_type,
       supplier,
       style: np.style || null,
       color: np.color || null,

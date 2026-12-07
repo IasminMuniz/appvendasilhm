@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Copy, CopyPlus, Megaphone, Trash2 } from "lucide-react";
+import { ArrowLeft, CopyPlus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,18 +20,8 @@ import { deleteProduct, getProduct, updateProduct } from "@/lib/products.functio
 import { formatDateTime } from "@/lib/commercial-constants";
 import { ProductForm, productToFormValues } from "@/components/products/product-form";
 import { ProductImages } from "@/components/products/product-images";
-import { buildAdText } from "@/lib/ad-text";
-import { Textarea } from "@/components/ui/textarea";
+import { AdDialog } from "@/components/products/ad-dialog";
 import { RecordDates } from "@/components/record-dates";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
 const integrationQueryOptions = (id: string) =>
   queryOptions({
@@ -75,7 +65,6 @@ function EditIntegrationPage() {
   const integration = data.product;
 
   const [error, setError] = useState<string | null>(null);
-  const [ad, setAd] = useState("");
 
   const update = useMutation({
     mutationFn: updateProduct,
@@ -120,35 +109,7 @@ function EditIntegrationPage() {
             </Link>
           </Button>
 
-          <Dialog onOpenChange={(o) => o && setAd(buildAdText(integration))}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Megaphone className="mr-2 h-4 w-4" />
-                Gerar anúncio
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Anúncio</DialogTitle>
-                <DialogDescription>
-                  Texto no modelo da loja. Ajuste a frase de abertura e as características se
-                  quiser, e copie.
-                </DialogDescription>
-              </DialogHeader>
-              <Textarea rows={16} value={ad} onChange={(e) => setAd(e.target.value)} />
-              <DialogFooter>
-                <Button
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(ad);
-                    toast.success("Anúncio copiado!");
-                  }}
-                >
-                  <Copy className="mr-2 h-4 w-4" />
-                  Copiar anúncio
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <AdDialog product={integration} />
 
           <AlertDialog>
             <AlertDialogTrigger asChild>

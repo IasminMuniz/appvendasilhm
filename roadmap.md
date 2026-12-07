@@ -39,3 +39,10 @@
 - [x] Preparar a estrutura de e-mails do app e a visualização protegida dos modelos.
 - [ ] Aguardar a escolha do primeiro e-mail automático para criar seu modelo.
 - [ ] Aguardar a conclusão da verificação do domínio para liberar os envios.
+# Cadastro, anúncio e recibo de venda
+
+- [x] Banco: tipo, material e estilos extras no produto; local/data de entrega na venda; recibos numerados.
+- [x] Produtos: Tipo, Material, estilos de calçado com seleção múltipla e SKU pela primeira opção (Produtos, Compras, Códigos).
+- [x] Gerador de anúncio com dois tipos e estações do Metrô editáveis.
+- [x] Recibo de venda: emitir, PDF, imprimir, copiar texto, histórico e configurações.
+- [x] Testes e conferência no app.

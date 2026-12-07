@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
+import { ReceiptButton } from "@/components/sales/receipt-button";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import { ArrowLeft, History, Trash2 } from "lucide-react";
@@ -30,7 +31,7 @@ import {
   updateOrderSaleInfo,
   updateOrderStatus,
 } from "@/lib/orders.functions";
-import { SaleFields, SaleSummary, toSaleInput } from "@/components/sales/sale-fields";
+import { SaleFields, type SaleInfoValues, SaleSummary, toSaleInput } from "@/components/sales/sale-fields";
 import { OrderPaymentsCard } from "@/components/sales/payment-plan";
 import { OrderReturnCard } from "@/components/sales/return-card";
 import { returnTypeLabel } from "@/lib/returns";
@@ -89,10 +90,12 @@ function OrderDetailPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const [sale, setSale] = useState({
+  const [sale, setSale] = useState<SaleInfoValues>({
     channel: order.channel ?? "",
     payment_method: order.payment_method ?? "",
     delivery_method: order.delivery_method ?? "",
+    delivery_place: order.delivery_place ?? "",
+    delivery_date: order.delivery_date ?? "",
     other_costs: String(order.other_costs ?? 0),
     other_cost_type: order.other_cost_type ?? "",
     include_packaging: Number(order.packaging_cost ?? 0) > 0,
@@ -158,7 +161,8 @@ function OrderDetailPage() {
           <h1 className="text-3xl font-bold tracking-tight">Venda {data.orderCode}</h1>
           <RecordDates createdAt={order.created_at} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <ReceiptButton orderId={order.id} />
           <Button variant="outline" size="sm" asChild>
             <Link
               to="/frete"
