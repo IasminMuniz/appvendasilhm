@@ -36,6 +36,7 @@ import { suppliersQueryOptions } from "@/components/products/product-form";
 import { PAYMENT_METHODS } from "@/lib/sales";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
+import { recordSearchFields } from "@/lib/search";
 import { COLORS, PATTERNS, SIZES, STYLES } from "@/lib/clothing";
 import { RecordDates } from "@/components/record-dates";
 import { storeToday } from "@/lib/store-dates";
@@ -170,16 +171,7 @@ function PurchasesPage() {
       codes.set(p.id, `C-${String(n).padStart(4, "0")}`);
     });
   const code = (id: string) => codes.get(id) ?? "";
-  const search = useRecordSearch(purchases, (p) => [
-    code(p.id),
-    p.supplier,
-    p.description,
-    p.status,
-    p.payment_method,
-    p.notes,
-    formatDate(p.purchase_date),
-    ...p.purchase_items.flatMap((i) => [i.description, i.products?.name, i.products?.sku]),
-  ]);
+  const search = useRecordSearch(purchases, (p) => [code(p.id), ...recordSearchFields(p)]);
   const visible = search.results;
   const total = purchases
     .filter((p) => p.status !== "Cancelado")
@@ -253,7 +245,7 @@ function PurchasesPage() {
             query={search.query}
             onQueryChange={search.setQuery}
             suggestions={[]}
-            placeholder="Pesquisar por nº (C-0001), fornecedor, peça, status, pagamento..."
+            placeholder="Pesquisar por qualquer palavra ou informação..."
           />
         </CardHeader>
         <CardContent>

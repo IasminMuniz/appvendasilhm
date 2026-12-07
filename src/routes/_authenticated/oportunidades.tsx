@@ -109,14 +109,7 @@ function OpportunitiesPage() {
   const [form, setForm] = useState(emptyForm);
   const [massOpen, setMassOpen] = useState(false);
   const [massStatus, setMassStatus] = useState("");
-  const search = useRecordSearch(opportunities, (o) => [
-    o.title,
-    o.opportunity_code,
-    o.customers?.name,
-    o.customers?.company_name,
-    (o.customers as { customer_code?: string | null } | null)?.customer_code,
-    (o.customers as { document?: string | null } | null)?.document,
-  ]);
+  const search = useRecordSearch(opportunities);
   const visibleOpportunities = search.results;
   const selection = useBulkSelection(visibleOpportunities.map((o) => o.id));
 

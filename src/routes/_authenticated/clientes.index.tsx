@@ -45,17 +45,7 @@ function CustomersPage() {
   const { data: customers } = useSuspenseQuery(customersQueryOptions());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const search = useRecordSearch(customers, (c) => [
-    c.name,
-    c.company_name,
-    c.legal_name,
-    c.customer_code,
-    c.document,
-    c.email,
-    c.phone,
-    c.city,
-    c.notes,
-  ]);
+  const search = useRecordSearch(customers);
   const visibleCustomers = search.results;
   const selection = useBulkSelection(visibleCustomers.map((c) => c.id));
 
@@ -111,7 +101,7 @@ function CustomersPage() {
             />
           </div>
           <RecordSearch
-            placeholder="Pesquisar por nome, telefone, e-mail, cidade..."
+            placeholder="Pesquisar por qualquer palavra ou informação..."
             query={search.query}
             onQueryChange={search.setQuery}
             suggestions={visibleCustomers.map((c) => ({

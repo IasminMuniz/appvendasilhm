@@ -146,7 +146,7 @@ export const listPurchases = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const full = await context.supabase
       .from("purchases")
-      .select("*, purchase_items(*, products(name, sku))")
+      .select("*, purchase_items(*, products(*))")
       .order("purchase_date", { ascending: false });
     if (!full.error) return { purchases: full.data ?? [], migrationPending: false };
     const basic = await context.supabase

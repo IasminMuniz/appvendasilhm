@@ -27,9 +27,8 @@
 - [x] Pesquisar produtos e todos os códigos de referência na aba Códigos.
 - [x] Verificar buscas com registros reais no computador e no celular, sem alterar produtos.
 
-# Cadastro de quatro vestidos
+# Pesquisa por palavras-chave
 
-- [x] Cadastrar e conferir VT21 pelo formulário, com fornecedor em branco, estilo Midi, cor Marrom (opção mais próxima de Terracota) e estoque 1.
-- [x] Receber autorização para deixar os fornecedores de VR07, VL15 e VF32 em branco.
-- [x] Cadastrar cada produto pelo formulário com as opções mais próximas, sem alterar outros campos ou produtos existentes; VR07 Camadas/Babados/Rosa/Bordado, VL15 Camadas/Babados/Vermelho/Liso, VF32 Longo/Multicolor/Estampado.
-- [x] Conferir os quatro registros salvos e confirmar seus nomes; todos sem fornecedor e com estoque 1.
+- [x] Ampliar a pesquisa compartilhada para palavras em qualquer informação relevante dos registros.
+- [x] Incluir fornecedor, endereço e demais campos úteis em todas as listagens com pesquisa.
+- [x] Testar as regras e conferir buscas reais na prévia, sem alterar registros.

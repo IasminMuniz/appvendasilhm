@@ -2,41 +2,7 @@ import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
-/** Normaliza texto para comparação (sem acentos, minúsculo). */
-function normalizeText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-/** Mantém apenas letras e números — usado para CNPJ e identificadores. */
-function normalizeAlnum(value: string) {
-  return normalizeText(value).replace(/[^a-z0-9]/g, "");
-}
-
-function matchesTerm(fields: Array<string | null | undefined>, term: string) {
-  const text = normalizeText(term);
-  if (!text) return true;
-  const alnum = normalizeAlnum(term);
-  return fields.some((field) => {
-    if (field == null || field === "") return false;
-    const value = String(field);
-    if (normalizeText(value).includes(text)) return true;
-    return alnum.length > 0 && normalizeAlnum(value).includes(alnum);
-  });
-}
-
-/** Aceita várias palavras: "vestido vermelho" encontra registros que tenham as duas, em qualquer campo. */
-function matches(fields: Array<string | null | undefined>, query: string) {
-  const text = normalizeText(query);
-  if (!text) return true;
-  if (matchesTerm(fields, query)) return true;
-  const terms = query.trim().split(/\s+/).filter(Boolean);
-  return terms.length > 1 && terms.every((t) => matchesTerm(fields, t));
-}
+import { matchesRecordSearch, recordSearchFields, type SearchField } from "@/lib/search";
 
 /**
  * Filtro de pesquisa em tempo real sobre registros já carregados.
@@ -44,12 +10,12 @@ function matches(fields: Array<string | null | undefined>, query: string) {
  */
 export function useRecordSearch<T>(
   items: T[],
-  getFields: (item: T) => Array<string | null | undefined>,
+  getFields: (item: T) => readonly SearchField[] = recordSearchFields,
 ) {
   const [query, setQuery] = useState("");
 
   const results = useMemo(
-    () => (query.trim() ? items.filter((item) => matches(getFields(item), query)) : items),
+    () => (query.trim() ? items.filter((item) => matchesRecordSearch(getFields(item), query)) : items),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, query],
   );
@@ -79,7 +45,7 @@ export function RecordSearch({
   onQueryChange,
   suggestions,
   onSelect,
-  placeholder = "Pesquisar por nome, ID ou CNPJ",
+  placeholder = "Pesquisar por qualquer palavra ou informação...",
   minChars = 3,
 }: RecordSearchProps) {
   const [focused, setFocused] = useState(false);

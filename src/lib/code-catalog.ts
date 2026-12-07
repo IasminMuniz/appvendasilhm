@@ -1,3 +1,5 @@
+import { matchesRecordSearch, recordSearchFields } from "./search";
+
 export interface CodedProduct {
   id: string;
   name: string;
@@ -20,15 +22,10 @@ export function productModelCodes(product: CodedProduct): string[] {
   return [...new Set([...(nameCode ? [nameCode] : []), ...noteCodes].map((code) => code.toUpperCase()))];
 }
 
-const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
 export function matchesCodeSearch(fields: readonly (string | null | undefined)[], query: string): boolean {
-  const text = normalize(fields.filter(Boolean).join(" "));
-  return normalize(query).trim().split(/\s+/).filter(Boolean).every((word) => text.includes(word));
+  return matchesRecordSearch(fields, query);
 }
 
-export function productCodeFields(product: CodedProduct): (string | null | undefined)[] {
-  return [product.name, product.sku, product.code, ...productModelCodes(product), product.description,
-    product.supplier, product.style, product.color, product.pattern, product.size,
-    product.model_number == null ? null : String(product.model_number).padStart(2, "0")];
+export function productCodeFields(product: CodedProduct): string[] {
+  return [...recordSearchFields(product), ...productModelCodes(product)];
 }

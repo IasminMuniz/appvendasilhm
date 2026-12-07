@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
+import { recordSearchFields } from "@/lib/search";
 import {
   EXPENSE_STATUSES,
   PAYMENT_METHODS,
@@ -163,12 +164,9 @@ function ExpensesPage() {
       (month === ALL_MONTHS || x.expense_date.startsWith(month)),
   );
   const search = useRecordSearch(filtered, (x) => [
-    x.description,
-    x.category,
     statusOf(x),
     x.is_fixed ? "Fixa" : "Variável",
-    formatDate(x.expense_date),
-    String(x.amount),
+    ...recordSearchFields(x),
   ]);
   const visible = search.results;
   // Pendentes primeiro (mais antigas no topo), depois pagas (mais recentes no topo).
@@ -286,7 +284,7 @@ function ExpensesPage() {
             query={search.query}
             onQueryChange={search.setQuery}
             suggestions={[]}
-            placeholder="Pesquisar por descrição, categoria, valor..."
+            placeholder="Pesquisar por qualquer palavra ou informação..."
           />
         </CardHeader>
         <CardContent>

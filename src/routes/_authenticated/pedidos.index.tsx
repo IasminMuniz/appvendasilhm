@@ -12,6 +12,7 @@ import { OptionsMenu, bulkDeleteToastMessage, useBulkSelection } from "@/compone
 import { bulkDeleteOrders } from "@/lib/bulk-delete.functions";
 import { listOrders } from "@/lib/orders.functions";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
+import { recordSearchFields } from "@/lib/search";
 import { ORDER_STATUS_LABELS, formatCurrency } from "@/lib/commercial-constants";
 import { returnTypeLabel } from "@/lib/returns";
 import { RecordDates } from "@/components/record-dates";
@@ -66,17 +67,9 @@ function OrdersPage() {
   const code = (id: string) => codes.get(id) ?? "";
   const search = useRecordSearch(orders, (o) => [
     code(o.id),
-    o.customers?.name,
-    (o.customers as { company_name?: string | null } | null)?.company_name,
-    (o.customers as { customer_code?: string | null } | null)?.customer_code,
-    (o.customers as { document?: string | null } | null)?.document,
-    o.id,
-    o.channel,
-    o.payment_method,
-    o.delivery_method,
-    o.status,
-    o.notes,
-    ...(o.order_items ?? []).map((i) => (i.products as { name?: string | null } | null)?.name),
+    ORDER_STATUS_LABELS[o.status ?? "novo"],
+    returnTypeLabel(o.return_type),
+    ...recordSearchFields(o),
   ]);
   const visibleOrders = search.results;
   const selection = useBulkSelection(visibleOrders.map((o) => o.id));
@@ -131,7 +124,7 @@ function OrdersPage() {
             />
           </div>
           <RecordSearch
-            placeholder="Pesquisar por nº (V-0001), cliente, peça, canal, status..."
+            placeholder="Pesquisar por qualquer palavra ou informação..."
             query={search.query}
             onQueryChange={search.setQuery}
             suggestions={visibleOrders.map((o) => ({

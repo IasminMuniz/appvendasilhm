@@ -48,14 +48,7 @@ function QuotesPage() {
   const { data: quotes } = useSuspenseQuery(quotesQueryOptions());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const search = useRecordSearch(quotes, (q) => [
-    q.customers?.name,
-    q.customers?.company_name,
-    (q.customers as { customer_code?: string | null } | null)?.customer_code,
-    (q.customers as { document?: string | null } | null)?.document,
-    `#${q.number}`,
-    String(q.number),
-  ]);
+  const search = useRecordSearch(quotes);
   const visibleQuotes = search.results;
   const selection = useBulkSelection(visibleQuotes.map((q) => q.id));
 

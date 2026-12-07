@@ -15,6 +15,7 @@ import { suppliersQueryOptions } from "@/components/products/product-form";
 import { COLORS, PATTERNS, SIZES, STYLES } from "@/lib/clothing";
 import { listProducts } from "@/lib/products.functions";
 import { matchesCodeSearch, productCodeFields, productModelCodes } from "@/lib/code-catalog";
+import { recordSearchFields } from "@/lib/search";
 
 const productsQueryOptions = queryOptions({ queryKey: ["products"], queryFn: () => listProducts() });
 
@@ -84,14 +85,30 @@ function CodesPage() {
   const [query, setQuery] = useState("");
   const toRows = (l: readonly { value: string; code: string }[]) =>
     l.map((i) => ({ code: i.code, label: i.value }));
-  const groups = [
+  const sourceGroups: {
+    title: string;
+    rows: { code: string; label: string; searchFields?: string[] }[];
+  }[] = [
     { title: "Categorias", rows: [{ code: "VE", label: "Vestido / peças do catálogo" }] },
-    { title: "Fornecedores", rows: suppliers.map((s) => ({ code: s.code, label: s.name })) },
+    {
+      title: "Fornecedores",
+      rows: suppliers.map((s) => ({
+        code: s.code,
+        label: s.name,
+        searchFields: recordSearchFields(s),
+      })),
+    },
     { title: "Estilos", rows: toRows(STYLES) },
     { title: "Cores", rows: toRows(COLORS) },
     { title: "Padrões", rows: toRows(PATTERNS) },
     { title: "Tamanhos", rows: SIZES.map((s) => ({ code: s === "Único" ? "U" : s, label: s })) },
-  ].map((group) => ({ ...group, rows: group.rows.filter((row) => matchesCodeSearch([row.code, row.label], query)) }));
+  ];
+  const groups = sourceGroups.map((group) => ({
+    ...group,
+    rows: group.rows.filter((row) =>
+      matchesCodeSearch(row.searchFields ?? [row.code, row.label], query),
+    ),
+  }));
   const filteredProducts = products.filter((product) => matchesCodeSearch(productCodeFields(product), query));
   const hasResults = filteredProducts.length > 0 || groups.some((group) => group.rows.length > 0);
 
@@ -101,7 +118,7 @@ function CodesPage() {
         <h1 className="text-3xl font-bold">Códigos</h1>
       </div>
 
-      <RecordSearch query={query} onQueryChange={setQuery} suggestions={[]} placeholder="Pesquisar por produto, modelo, SKU ou estilo" />
+      <RecordSearch query={query} onQueryChange={setQuery} suggestions={[]} placeholder="Pesquisar por qualquer palavra ou informação..." />
 
       {filteredProducts.length > 0 && <section className="min-w-0 space-y-3">
         <h2 className="text-lg font-semibold">Produtos <span className="text-sm font-normal text-muted-foreground">({filteredProducts.length})</span></h2>

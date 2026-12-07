@@ -126,13 +126,7 @@ function LeadsPage() {
   const [loss, setLoss] = useState({ loss_reason: "", loss_detail: "" });
 
 
-  const search = useRecordSearch(leads, (l) => [
-    l.name,
-    l.company,
-    l.lead_code,
-    l.cnpj,
-    l.email,
-  ]);
+  const search = useRecordSearch(leads);
   const visibleLeads = search.results;
   const selection = useBulkSelection(visibleLeads.map((l) => l.id));
 

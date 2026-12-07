@@ -37,6 +37,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { OptionsMenu, bulkDeleteToastMessage, useBulkSelection } from "@/components/bulk-select";
 import { ROLE_LABELS } from "@/lib/commercial-constants";
 import { RecordDates } from "@/components/record-dates";
+import { recordSearchFields } from "@/lib/search";
 
 const usersQueryOptions = () =>
   queryOptions({
@@ -85,7 +86,10 @@ const newUserSchema = z.object({
 function UsersPage() {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(usersQueryOptions());
-  const userSearch = useRecordSearch(data.users, (u) => [u.full_name, u.email, u.id]);
+  const userSearch = useRecordSearch(data.users, (u) => [
+    ...u.roles.map((role) => ROLE_LABELS[role] ?? role),
+    ...recordSearchFields(u),
+  ]);
   const isAdmin = data.me.isAdmin;
   const visibleUsers = userSearch.results;
   const selection = useBulkSelection(visibleUsers.map((u) => u.id));
@@ -305,7 +309,7 @@ function UsersPage() {
             query={userSearch.query}
             onQueryChange={userSearch.setQuery}
             suggestions={[]}
-            placeholder="Pesquisar por nome ou e-mail"
+            placeholder="Pesquisar por qualquer palavra ou informação..."
           />
         </CardHeader>
         <CardContent className="space-y-3">

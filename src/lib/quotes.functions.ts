@@ -23,7 +23,7 @@ export const listQuotes = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("quotes")
-      .select("*, customers(name, company_name)")
+      .select("*, customers(*), quote_items(*, products(*))")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return data ?? [];

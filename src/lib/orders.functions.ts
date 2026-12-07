@@ -148,7 +148,7 @@ export const listOrders = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("orders")
-      .select("*, customers(name, company_name), order_items(*, products(name, cost))")
+      .select("*, customers(*), order_items(*, products(*))")
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);

@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { OptionsMenu, bulkDeleteToastMessage, useBulkSelection } from "@/components/bulk-select";
 import { bulkDeleteProducts } from "@/lib/bulk-delete.functions";
 import { RecordSearch, useRecordSearch } from "@/components/record-search";
+import { recordSearchFields } from "@/lib/search";
 import { formatCurrency } from "@/lib/commercial-constants";
 import { useState } from "react";
 import { RecordDates } from "@/components/record-dates";
@@ -55,8 +56,10 @@ function IntegrationsPage() {
   const navigate = useNavigate();
   const { data: photos } = useQuery({ queryKey: ["product-primary-images"], queryFn: () => listPrimaryImages() });
   const search = useRecordSearch(integrations, (i) => [
-    i.name, i.sku, i.supplier, i.style, i.color, i.pattern, i.size, i.description, i.code,
     i.size && `Tam ${i.size}`,
+    i.active ? "Ativo" : "Inativo",
+    i.condition === "seminovo" ? "Seminovo" : "Novo",
+    ...recordSearchFields(i),
   ]);
   const [condicao, setCondicao] = useState<"todos" | "novo" | "seminovo">("todos");
   const visible = search.results.filter(
@@ -127,7 +130,7 @@ function IntegrationsPage() {
                 .join(" · "),
             }))}
             onSelect={(id) => navigate({ to: "/produtos/$id", params: { id } })}
-            placeholder="Pesquisar por nome, cor, estilo, tamanho, SKU..."
+            placeholder="Pesquisar por qualquer palavra ou informação..."
           />
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por condição">
             {(

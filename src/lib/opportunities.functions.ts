@@ -28,7 +28,7 @@ export const listOpportunities = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("opportunities")
-      .select("*, customers(name, company_name), leads(name, company), products(name)")
+      .select("*, customers(*), leads(*), products(*)")
       .order("updated_at", { ascending: false });
     if (error) throw new Error(error.message);
     return data ?? [];

@@ -45,14 +45,7 @@ const empty = (): Form => ({ name: "", address: "", phone: "", instagram: "", no
 
 function SuppliersPage() {
   const { data } = useSuspenseQuery(suppliersQueryOptions);
-  const search = useRecordSearch(data, (s) => [
-    s.name,
-    s.code,
-    s.address,
-    s.phone,
-    s.instagram,
-    s.notes,
-  ]);
+  const search = useRecordSearch(data);
   const qc = useQueryClient();
   const [form, setForm] = useState<Form | null>(null);
   // Rascunho do cadastro novo: volta se a tela fechar antes de salvar.
@@ -127,7 +120,7 @@ function SuppliersPage() {
             query={search.query}
             onQueryChange={search.setQuery}
             suggestions={[]}
-            placeholder="Pesquisar por nome, código, endereço, Instagram..."
+            placeholder="Pesquisar por qualquer palavra ou informação..."
           />
         </CardHeader>
         <CardContent>
