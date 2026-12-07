@@ -32,3 +32,10 @@
 - [x] Ampliar a pesquisa compartilhada para palavras em qualquer informação relevante dos registros.
 - [x] Incluir fornecedor, endereço e demais campos úteis em todas as listagens com pesquisa.
 - [x] Testar as regras e conferir buscas reais na prévia, sem alterar registros.
+
+# Infraestrutura de e-mails
+
+- [x] Verificar o domínio notify.iasminlhmuniz.com.br, já em verificação de DNS.
+- [x] Preparar a estrutura de e-mails do app e a visualização protegida dos modelos.
+- [ ] Aguardar a escolha do primeiro e-mail automático para criar seu modelo.
+- [ ] Aguardar a conclusão da verificação do domínio para liberar os envios.
