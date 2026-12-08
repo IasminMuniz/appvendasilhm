@@ -2,15 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
 const NEXUS_DESCRIPTION =
-  "Nexus 360 é uma plataforma de integração, gestão comercial e inteligência de dados que centraliza informações de diferentes sistemas corporativos, permitindo automações, acompanhamento de processos e análise de indicadores.";
+  "Gestão da loja iaslu_hm: produtos, estoque, compras, vendas, caixa e recibos em um só lugar.";
 
 export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "Nexus 360 - Integração e inteligência comercial" },
+      { title: "Nexus 360 - Gestão da loja iaslu_hm" },
       { name: "description", content: NEXUS_DESCRIPTION.slice(0, 155) },
-      { property: "og:title", content: "Nexus 360 - Integração e inteligência comercial" },
+      { property: "og:title", content: "Nexus 360 - Gestão da loja iaslu_hm" },
       { property: "og:description", content: NEXUS_DESCRIPTION.slice(0, 155) },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -33,9 +33,6 @@ function Index() {
         <p className="mt-6 text-lg text-muted-foreground">{NEXUS_DESCRIPTION}</p>
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button asChild size="lg">
-            <Link to="/auth" search={{ next: undefined }}>Começar agora</Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
             <Link to="/auth" search={{ next: undefined }}>Fazer login</Link>
           </Button>
         </div>
