@@ -9,7 +9,6 @@ import {
 } from "@/lib/receipt";
 import { DEFAULT_PRODUCT_TYPE } from "@/lib/clothing";
 import { saleCode } from "@/lib/sales";
-import { buildReceiptPdf } from "@/lib/receipt-pdf.server";
 
 const KEY = "receipt_settings";
 
@@ -112,6 +111,8 @@ export const getReceiptPdf = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const receipt = await loadReceipt(context.supabase, data.id);
+    // Carregado só aqui: um problema no PDF não pode derrubar a lista nem a emissão.
+    const { buildReceiptPdf } = await import("@/lib/receipt-pdf.server");
     const bytes = await buildReceiptPdf(receipt, await readSettings(context.supabase));
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000)

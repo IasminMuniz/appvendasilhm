@@ -31,6 +31,12 @@ export default defineConfig({
           find: "entities/lib/encode.js",
           replacement: path.resolve(__dirname, "node_modules/entities/lib/encode.js"),
         },
+        // O pdf-lib em módulos separados quebra no servidor publicado (interop do tslib);
+        // o arquivo único já traz tudo embutido.
+        {
+          find: /^pdf-lib$/,
+          replacement: path.resolve(__dirname, "node_modules/pdf-lib/dist/pdf-lib.esm.js"),
+        },
         { find: /^entities$/, replacement: path.resolve(__dirname, "node_modules/entities") },
       ],
     },

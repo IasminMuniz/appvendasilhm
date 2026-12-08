@@ -19,3 +19,4 @@
 - Create variations and assign the SKU model number only through `src/lib/catalog.server.ts` (`createVariations`, `assignModelNumber`), from both Produtos and Compras, so SKUs never diverge; legacy SKUs (`isLegacySku`) are never regenerated.
 - A variation's `cost` is the weighted average of its received purchases, written by `refreshAverageCost` on every purchase save/delete so profit, Dashboard and Caixa read one value; variations without purchases keep the typed cost.
 - Query keys for model data start with `["products", ...]` so every existing `["products"]` invalidation also refreshes the model list and model page.
+- Import PDF builders (`*-pdf.server.ts`) with `await import()` inside the handler, and keep the `pdf-lib` single-file alias in `vite.config.ts`: `pdf-lib` only fails in the published runtime, and a static import takes every function of the file down with it.
