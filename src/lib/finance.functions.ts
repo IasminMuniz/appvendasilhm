@@ -25,6 +25,7 @@ const newProductSchema = z.object({
 });
 
 const purchaseItemSchema = z.object({
+  id: z.string().uuid().optional(),
   product_id: z.string().uuid().optional().nullable().or(z.literal("")),
   description: z.string().trim().min(1, "Descreva o item").max(200),
   quantity: z.coerce.number().int().min(1, "Quantidade mínima é 1"),
@@ -153,10 +154,12 @@ export const listPurchases = createServerFn({ method: "GET" })
 
 export const savePurchase = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((d) => purchaseSchema.extend({ id: z.string().uuid().optional() }).parse(d))
+  .inputValidator((d) => purchaseSchema.extend({ id: z.string().uuid().optional(), expected_updated_at: z.string().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const { id, items, ...r } = data;
+    const { id, items, expected_updated_at, ...r } = data;
+    if (id && items.some((i) => i.new_product && !i.product_id))
+      throw new Error("Cadastre a nova variação em Produtos antes de incluí-la na edição da compra.");
     // Itens com produto novo: cadastra a variação no modelo (gera o SKU, sem fornecedor).
     for (const i of items) {
       if (i.new_product && !i.product_id) {
@@ -195,6 +198,16 @@ export const savePurchase = createServerFn({ method: "POST" })
           ? null
           : r.amount_to_pay,
     };
+
+    if (id) {
+      if (!expected_updated_at) throw new Error("Reabra a compra antes de salvar.");
+      const { error } = await sb.rpc("edit_purchase_atomic", {
+        _id: id, _expected: expected_updated_at, _row: row, _items: cleanItems,
+      });
+      if (error) throw new Error(error.message);
+      // The transaction applies the same received-purchase weighted cost, without interest.
+      return { ok: true };
+    }
 
     let purchaseId = id;
     let previousProducts: string[] = [];

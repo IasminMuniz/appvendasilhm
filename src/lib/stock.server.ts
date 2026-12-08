@@ -31,15 +31,29 @@ export async function recountStock(supabase: any): Promise<Map<string, StockCoun
   if (!withPurchase.length) return counts;
   const { data: prods } = await supabase
     .from("products")
-    .select("id, stock")
+    .select("id, stock, stock_baseline")
     .in(
       "id",
       withPurchase.map(([id]) => id),
     );
   for (const p of prods ?? []) {
-    const c = counts.get(p.id)!;
+    const c = counts.get(p.id);
+    if (!c) continue;
+    if (p.stock_baseline != null) c.estoque = Math.max(0, Number(p.stock_baseline) + c.entradas - c.saidas);
     if (Number(p.stock ?? 0) !== c.estoque) {
       await supabase.from("products").update({ stock: c.estoque }).eq("id", p.id);
+    }
+  }
+  // Previously received purchases may have been removed/cancelled. Their preserved
+  // baseline must still be used, even when there are no remaining incoming pieces.
+  const { data: based } = await supabase.from("products").select("id, stock, stock_baseline").not("stock_baseline", "is", null);
+  for (const p of based ?? []) {
+    const c = counts.get(p.id) ?? { entradas: 0, saidas: 0, estoque: 0 };
+    c.estoque = Math.max(0, Number(p.stock_baseline) + c.entradas - c.saidas);
+    counts.set(p.id, c);
+    if (Number(p.stock) !== c.estoque) {
+      const { error } = await supabase.from("products").update({ stock: c.estoque }).eq("id", p.id);
+      if (error) throw new Error(error.message);
     }
   }
   return counts;

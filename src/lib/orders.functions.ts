@@ -148,6 +148,7 @@ export async function adjustStock(supabase: any, orderId: string, sign: 1 | -1) 
 }
 
 const orderItemSchema = z.object({
+  id: z.string().uuid().optional(),
   product_id: z.string().uuid(),
   quantity: z.coerce.number().int().min(1, "Quantidade mínima é 1"),
   unit_price: z.coerce.number().min(0),
@@ -394,13 +395,39 @@ export const deleteOrder = createServerFn({ method: "POST" })
  * Atualiza canal, pagamento, entrega e desconto, recalculando valor final, taxa, lucro e margem.
  * Outros custos e embalagem gravados em vendas antigas são preservados.
  */
+const editOrderSchema = saleInfoSchema.extend({
+  id: z.string().uuid(),
+  expected_updated_at: z.string(),
+  customer_id: z.string().uuid(),
+  notes: z.string().max(2000).optional().or(z.literal("")),
+  items: z.array(orderItemSchema).min(1, "Adicione pelo menos um item"),
+});
+
+export const updateOrder = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data) => editOrderSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: order, error } = await context.supabase.from("orders").select("*").eq("id", data.id).single();
+    if (error) throw new Error(error.message);
+    const cols = saleColumns(data, data.items, await productCostOf(context.supabase, data.items),
+      { otherCosts: Number(order.other_costs ?? 0), packaging: effectivePackaging(order) },
+      await saleDeductionsOf(context.supabase));
+    const result = await context.supabase.rpc("edit_sale_atomic", {
+      _id: data.id, _expected: data.expected_updated_at,
+      _cols: { ...cols, customer_id: data.customer_id, notes: data.notes ?? "" },
+      _items: data.items,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { ok: true };
+  });
+
 export const updateOrderSaleInfo = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((data) => saleInfoSchema.extend({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: order, error: readError } = await context.supabase
       .from("orders")
-      .select("*, order_items(product_id, quantity, unit_price)")
+      .select("*, order_items(id, product_id, quantity, unit_price)")
       .eq("id", data.id)
       .single();
     if (readError) throw new Error(readError.message);
@@ -417,28 +444,11 @@ export const updateOrderSaleInfo = createServerFn({ method: "POST" })
       await saleDeductionsOf(context.supabase),
     );
 
-    // O valor cobrado mudou (desconto): as parcelas ainda não pagas acompanham o novo valor.
-    let changes: { id: string; amount: number }[] = [];
-    if (Math.round(cols.total * 100) !== Math.round(Number(order.total ?? 0) * 100)) {
-      const { data: payments } = await context.supabase
-        .from("order_payments")
-        .select("id, number, amount, status")
-        .eq("order_id", data.id);
-      changes = rebalanceInstallments(
-        (payments ?? []).map((p) => ({ ...p, amount: Number(p.amount ?? 0) })),
-        cols.total,
-      );
-    }
-
-    const { error } = await context.supabase.from("orders").update(cols).eq("id", data.id);
+    const { error } = await context.supabase.rpc("edit_sale_atomic", {
+      _id: data.id, _expected: order.updated_at, _cols: cols,
+      _items: order.order_items ?? [],
+    });
     if (error) throw new Error(error.message);
-    for (const c of changes) {
-      const { error: payError } = await context.supabase
-        .from("order_payments")
-        .update({ amount: c.amount })
-        .eq("id", c.id);
-      if (payError) throw new Error(payError.message);
-    }
     return { ok: true };
   });
 
