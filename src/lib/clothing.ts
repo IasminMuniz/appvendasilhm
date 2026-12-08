@@ -38,7 +38,7 @@ export type ProductType = (typeof PRODUCT_TYPES)[number];
 export const DEFAULT_PRODUCT_TYPE: ProductType = "Vestido";
 
 export const MATERIALS = [
-  "Alfaiataria", "Alfaiataria e Linho", "Camurça", "Algodão", "Linho", "Viscose", "Couro", "Sintético", "Renda", "Leise",
+  "Alfaiataria", "Linho", "Camurça", "Algodão", "Linho", "Viscose", "Couro", "Sintético", "Renda", "Leise",
 ] as const;
 
 /** Estilos de calçado: só aparecem quando o tipo é Sapato (escolha múltipla). */
