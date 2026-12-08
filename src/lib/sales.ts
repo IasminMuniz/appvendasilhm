@@ -75,12 +75,9 @@ export interface SaleItem {
   quantity: number;
 }
 
-/** Taxa do canal: na Shopee é cobrada por item (faixa do preço unitário × quantidade). */
-export function channelFee(channel: string | null | undefined, items: SaleItem[]): number {
-  if (channel !== "Shopee") return 0;
-  return round2(
-    items.reduce((s, i) => s + shopeeFee(Number(i.unit_price)) * Number(i.quantity), 0),
-  );
+/** Taxa do canal: zerada para não ser descontada no resumo e no lucro. */
+export function channelFee(_channel: string | null | undefined, _items: SaleItem[]): number {
+  return 0;
 }
 
 /** Desconto da venda em R$: nunca negativo nem maior que o valor da venda (tabela). */
@@ -114,7 +111,7 @@ export interface SaleCalc {
   packaging: number;
   /** Valor separado para outros fins (% obrigatório de toda venda, definido no Caixa). */
   reserve: number;
-  /** Reserva para o DAS (R$ por venda, definido no Caixa). */
+  /** Reserva para o DAS (zerada). */
   tax: number;
   profit: number;
   margin: number;
@@ -123,9 +120,9 @@ export interface SaleCalc {
 }
 
 /**
- * Taxa, DAS, outros fins, lucro e margem são calculados sobre o valor final (já com desconto).
- * Lucro = valor final − taxa − outros custos − custo dos produtos − embalagem − DAS − outros fins.
- * Outros custos e embalagem só existem em vendas antigas; hoje ficam em Despesas.
+- Outros fins, lucro e margem são calculados sobre o valor final (já com desconto).
+- Lucro = valor final − outros custos − custo dos produtos − embalagem − outros fins.
+- Outros custos e embalagem só existem em vendas antigas; hoje ficam em Despesas.
  */
 export function calcSale(p: {
   items: SaleItem[];
@@ -139,21 +136,21 @@ export function calcSale(p: {
   packagingTotal?: number;
   /** % do valor da venda separado para outros fins (padrão 0). */
   reservePct?: number;
-  /** R$ separado desta venda para o DAS (padrão 0). */
+  /** R$ separado desta venda para o DAS (ignorado). */
   taxPerSale?: number;
 }): SaleCalc {
   const gross = round2(p.items.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0));
   const discount = clampDiscount(gross, p.discount ?? 0);
   const price = round2(gross - discount);
   const pieces = p.items.reduce((s, i) => s + Number(i.quantity), 0);
-  const fee = channelFee(p.channel, discountedItems(p.items, discount));
+  const fee = 0;
   const packaging =
     p.packagingTotal != null
       ? round2(p.packagingTotal)
       : round2((p.packagingCost ?? DEFAULT_PACKAGING_COST) * pieces);
   const reserve = round2((price * (p.reservePct ?? 0)) / 100);
-  const tax = price > 0 ? round2(p.taxPerSale ?? 0) : 0;
-  const profit = round2(price - fee - p.otherCosts - p.productCost - packaging - tax - reserve);
+  const tax = 0;
+  const profit = round2(price - p.otherCosts - p.productCost - packaging - reserve);
   const margin = price > 0 ? round2((profit / price) * 100) : 0;
   const belowCost = gross > 0 && price < round2(p.productCost);
   return { gross, discount, price, channelFee: fee, packaging, reserve, tax, profit, margin, belowCost };
@@ -175,7 +172,7 @@ export const takesStock = (status: string | null | undefined) => status !== "can
 /** Código da venda exibido na tela: V-0001, V-0002... */
 export const saleCode = (n: number) => `V-${String(n).padStart(4, "0")}`;
 
-/** Lucro e margem a partir dos valores já gravados na venda. */
+/** Lucro e margem a partir dos valores já gravados na venda (sem taxa de canal e sem DAS). */
 export function profitOf(o: {
   total: number;
   channelFee: number;
@@ -183,21 +180,20 @@ export function profitOf(o: {
   productCost: number;
   packaging: number;
   reservePct: number;
-  /** R$ separado da venda para o DAS (padrão 0). */
+  /** R$ separado da venda para o DAS (ignorado). */
   taxPerSale?: number;
 }) {
   const reserve = round2((o.total * o.reservePct) / 100);
-  const tax = o.total > 0 ? round2(o.taxPerSale ?? 0) : 0;
   const profit = round2(
-    o.total - o.channelFee - o.otherCosts - o.productCost - o.packaging - tax - reserve,
+    o.total - o.otherCosts - o.productCost - o.packaging - reserve,
   );
   return { profit, margin: o.total > 0 ? round2((profit / o.total) * 100) : 0 };
 }
 
 /**
- * Embalagem só conta quando foi marcada na venda (coluna uses_packaging).
- * Enquanto a coluna não existir no banco, vendas feitas até AUTO_PACKAGING_UNTIL
- * (que receberam embalagem automática) contam como sem embalagem.
+- Embalagem só conta quando foi marcada na venda (coluna uses_packaging).
+- Enquanto a coluna não existir no banco, vendas feitas até AUTO_PACKAGING_UNTIL
+- (que receberam embalagem automática) contam como sem embalagem.
  */
 export const AUTO_PACKAGING_UNTIL = "2026-11-22T23:30:00Z";
 export function effectivePackaging(o: {
