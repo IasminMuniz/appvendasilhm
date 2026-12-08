@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
 const NEXUS_DESCRIPTION =
-  "Gestão da loja iaslu_hm: produtos, estoque, compras, vendas, caixa e recibos em um só lugar.";
+  "Gestão de produtos, estoque, compras, vendas, caixa e recibos em um só lugar.";
 
 export const Route = createFileRoute("/")({
   component: Index,
