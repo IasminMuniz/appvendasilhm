@@ -38,7 +38,7 @@ export type ProductType = (typeof PRODUCT_TYPES)[number];
 export const DEFAULT_PRODUCT_TYPE: ProductType = "Vestido";
 
 export const MATERIALS = [
-  "Camurça", "Algodão", "Linho", "Viscose", "Couro", "Sintético", "Renda", "Leise",
+  "Alfaiataria", "Alfaiataria e Linho", "Camurça", "Algodão", "Linho", "Viscose", "Couro", "Sintético", "Renda", "Leise",
 ] as const;
 
 /** Estilos de calçado: só aparecem quando o tipo é Sapato (escolha múltipla). */
@@ -73,8 +73,8 @@ export function stylesFor(type?: string | null): readonly { value: string; code:
 }
 
 /**
- * Estilos escolhidos, em ordem e sem repetição: o primeiro vai no SKU.
- * Só o Sapato aceita mais de um; nos outros tipos vale apenas o primeiro.
+- Estilos escolhidos, em ordem e sem repetição: o primeiro vai no SKU.
+- Só o Sapato aceita mais de um; nos outros tipos vale apenas o primeiro.
  */
 export function productStyles(p: {
   product_type?: string | null;
@@ -131,9 +131,9 @@ export interface SkuInput {
 }
 
 /**
- * VE-[estilo]-[cor]-[padrão][modelo 2 dígitos]-[tamanho]; null se incompleto.
- * O fornecedor não faz mais parte do SKU: só entra (VE-[fornecedor]-...) quando informado,
- * que é o formato dos SKUs antigos.
+- VE-[estilo]-[cor]-[padrão][modelo 2 dígitos]-[tamanho]; null se incompleto.
+- O fornecedor não faz mais parte do SKU: só entra (VE-[fornecedor]-...) quando informado,
+- que é o formato dos SKUs antigos.
  */
 export function buildSku(i: SkuInput, suppliers: Coded = SUPPLIERS): string | null {
   const s = i.supplier ? codeOf(suppliers, i.supplier) : "";
