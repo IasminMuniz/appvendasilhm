@@ -179,14 +179,13 @@ export const cashPlanQuery = queryOptions({
 
 export function SaleSummary({
   items,
-  channel,
   discount,
   productCost,
   legacyOtherCosts = 0,
   legacyPackaging = 0,
 }: {
   items: SaleItem[];
-  channel: string | null | undefined;
+  channel?: string | null | undefined;
   /** Desconto em R$. */
   discount: number;
   productCost: number;
@@ -196,23 +195,20 @@ export function SaleSummary({
 }) {
   const { data: plan } = useQuery(cashPlanQuery);
   const reservePct = plan?.otherPurposesPct ?? 10;
-  const taxPerSale = plan?.taxPerSale ?? 0;
   const r = calcSale({
     items,
-    channel,
+    channel: null,
     discount,
     otherCosts: legacyOtherCosts,
     productCost,
     packagingTotal: legacyPackaging,
     reservePct,
-    taxPerSale,
+    taxPerSale: 0,
   });
   const rows: [string, number][] = [
-    ["Taxa do canal", -r.channelFee],
     ...(legacyOtherCosts > 0 ? ([["Outros custos", -legacyOtherCosts]] as [string, number][]) : []),
     ["Custo dos produtos", -productCost],
     ...(r.packaging > 0 ? ([["Embalagem", -r.packaging]] as [string, number][]) : []),
-    ...(r.tax > 0 ? ([["Reserva para o DAS", -r.tax]] as [string, number][]) : []),
     [`Outros fins (${reservePct.toLocaleString("pt-BR")}% da venda)`, -r.reserve],
   ];
   return (
