@@ -1237,6 +1237,7 @@ export type Database = {
           sku: string | null
           specifications: NonNullable<Json>
           stock: number
+          stock_baseline: number | null
           style: string | null
           style_extras: string[]
           supplier: string | null
@@ -1273,6 +1274,7 @@ export type Database = {
           sku?: string | null
           specifications?: NonNullable<Json>
           stock?: number
+          stock_baseline?: number | null
           style?: string | null
           style_extras?: string[]
           supplier?: string | null
@@ -1308,6 +1310,7 @@ export type Database = {
           sku?: string | null
           specifications?: NonNullable<Json>
           stock?: number
+          stock_baseline?: number | null
           style?: string | null
           style_extras?: string[]
           supplier?: string | null
@@ -1673,6 +1676,7 @@ export type Database = {
           receipt_number: number
           sale_date: string
           seller_id: string
+          snapshot: Json | null
           total: number
         }
         ComputedFields: never
@@ -1685,6 +1689,7 @@ export type Database = {
           receipt_number: number
           sale_date: string
           seller_id: string
+          snapshot?: Json | null
           total?: number
         }
         Update: {
@@ -1696,6 +1701,7 @@ export type Database = {
           receipt_number?: number
           sale_date?: string
           seller_id?: string
+          snapshot?: Json | null
           total?: number
         }
         Relationships: [
@@ -1857,6 +1863,14 @@ export type Database = {
         Returns: boolean
       }
       detect_inactive_customers: { Args: { _days?: number }; Returns: number }
+      edit_purchase_atomic: {
+        Args: { _expected: string; _id: string; _items: Json; _row: Json }
+        Returns: undefined
+      }
+      edit_sale_atomic: {
+        Args: { _cols: Json; _expected: string; _id: string; _items: Json }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1878,6 +1892,7 @@ export type Database = {
           receipt_number: number
           sale_date: string
           seller_id: string
+          snapshot: Json | null
           total: number
         }
         SetofOptions: {
@@ -1887,6 +1902,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      receipt_snapshot: { Args: { _order_id: string }; Returns: Json }
+      reconcile_record_stock: { Args: { _ids: string[] }; Returns: undefined }
       role_has: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
