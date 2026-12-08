@@ -14,6 +14,7 @@ const base: ReceiptData = {
   discount: 0,
   total: 120,
   paymentMethod: "Pix",
+  payments: [],
   deliveryMethod: "Estação do metrô",
   deliveryPlace: "Estação Tatuapé",
   deliveryDate: "2026-12-10",
@@ -85,5 +86,29 @@ describe("recibo com desconto", () => {
     for (const word of ["Desconto", "Subtotal", "Assinatura", "R$ 120,00", "R$ 20,00"]) expect(t).not.toContain(word);
     expect(receiptItems(d).reduce((s, i) => s + i.total, 0)).toBeCloseTo(100, 2);
     for (const word of ["custo", "margem", "lucro"]) expect(t.toLowerCase()).not.toContain(word);
+  });
+});
+
+describe("parcelamento no recibo", () => {
+  it("à vista mostra a data combinada e, depois de recebido, a data do pagamento", () => {
+    const pending = receiptText({ ...base, payments: [{ number: 1, amount: 120, dueDate: "2026-12-20", paidAt: "" }] }, DEFAULT_RECEIPT_SETTINGS);
+    expect(pending).toContain("Parcelamento: À vista");
+    expect(pending).toContain("Data de pagamento: 20/12/2026");
+    const paid = receiptText({ ...base, payments: [{ number: 1, amount: 120, dueDate: "2026-12-20", paidAt: "2026-12-08" }] }, DEFAULT_RECEIPT_SETTINGS);
+    expect(paid).toContain("Pago em 08/12/2026");
+  });
+
+  it("parcelado lista cada parcela com valor e data", () => {
+    const t = receiptText({ ...base, payments: [
+      { number: 1, amount: 60, dueDate: "2026-12-20", paidAt: "2026-12-20" },
+      { number: 2, amount: 60, dueDate: "2027-01-20", paidAt: "" },
+    ] }, DEFAULT_RECEIPT_SETTINGS);
+    expect(t).toContain("Parcelamento: 2x");
+    expect(t).toContain("1ª parcela: R$ 60,00 - paga em 20/12/2026");
+    expect(t).toContain("2ª parcela: R$ 60,00 - vence em 20/01/2027");
+  });
+
+  it("venda sem parcelas registradas não mostra parcelamento", () => {
+    expect(receiptText(base, DEFAULT_RECEIPT_SETTINGS)).not.toContain("Parcelamento");
   });
 });

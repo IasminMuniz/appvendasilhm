@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RecordDates } from "@/components/record-dates";
 import { getReceipt, getReceiptPdf } from "@/lib/receipts.functions";
 import {
-  hasSeminovo, isCancelled, isMetroDelivery, itemDetails, money, receiptCode, receiptItems, receiptText, receiptTotals,
+  hasSeminovo, isCancelled, isMetroDelivery, itemDetails, money, receiptCode, receiptItems, receiptPayments, receiptText, receiptTotals,
 } from "@/lib/receipt";
 import { formatStoreDate, formatStoreDateTime } from "@/lib/store-dates";
 
@@ -40,10 +40,11 @@ function ReceiptPage() {
   const { data } = useSuspenseQuery(receiptQueryOptions(id));
   const { receipt: r, settings: s } = data;
   const cancelled = isCancelled(r);
+  const pay = receiptPayments(r);
 
   // O PDF é preparado antes do clique, para o download funcionar também no celular.
   const pdf = useQuery({
-    queryKey: ["receipt-pdf", id, r.total, r.discount, r.status, r.items.length],
+    queryKey: ["receipt-pdf", id, r.total, r.discount, r.status, r.items.length, pay?.lines.join("|") ?? ""],
     queryFn: () => getReceiptPdf({ data: { id } }),
     staleTime: 0,
   });
@@ -164,6 +165,14 @@ function ReceiptPage() {
           )}
           {r.orderId && (
             <p className="text-sm">Forma de pagamento: {r.paymentMethod || "-"}</p>
+          )}
+          {pay && (
+            <div className="text-sm">
+              <p>Parcelamento: {pay.plan}</p>
+              <ul className="text-muted-foreground">
+                {pay.lines.map((text) => <li key={text}>{text}</li>)}
+              </ul>
+            </div>
           )}
         </section>
 

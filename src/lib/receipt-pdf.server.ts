@@ -10,6 +10,7 @@ import {
   receiptCode,
   receiptTotals,
   receiptItems,
+  receiptPayments,
 } from "@/lib/receipt";
 import { formatStoreDate, formatStoreDateTime } from "@/lib/store-dates";
 
@@ -111,6 +112,15 @@ export async function buildReceiptPdf(d: ReceiptData, s: ReceiptSettings): Promi
   });
   y -= 16;
   draw(`Forma de pagamento: ${d.paymentMethod || "-"}`, { size: 10 });
+  const pay = receiptPayments(d);
+  if (pay) {
+    y -= 14;
+    draw(`Parcelamento: ${pay.plan}`, { size: 10 });
+    for (const text of pay.lines.slice(0, 12)) {
+      y -= 13;
+      draw(text, { size: 9, color: muted });
+    }
+  }
 
   if (isMetroDelivery(d) && (d.deliveryPlace || d.deliveryDate)) {
     y -= 20;

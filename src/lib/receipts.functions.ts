@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/supabase-auth.middleware";
 import {
   type ReceiptData,
+  type ReceiptPayment,
   conditionLabel,
   normalizeReceiptSettings,
   receiptCode,
@@ -17,6 +18,24 @@ const KEY = "receipt_settings";
 async function readSettings(supabase: any) {
   const { data } = await supabase.from("store_settings").select("value").eq("key", KEY).maybeSingle();
   return normalizeReceiptSettings(data?.value);
+}
+
+/** Parcelas atuais da venda: o recibo acompanha mudanças de data e recebimento. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function loadPayments(supabase: any, orderId: string | null): Promise<ReceiptPayment[]> {
+  if (!orderId) return [];
+  const { data } = await supabase
+    .from("order_payments")
+    .select("number, amount, due_date, status, paid_at")
+    .eq("order_id", orderId)
+    .order("number");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((p: any) => ({
+    number: Number(p.number ?? 0),
+    amount: Number(p.amount ?? 0),
+    dueDate: p.due_date ?? "",
+    paidAt: p.status === "Pago" ? (p.paid_at ?? p.due_date ?? "") : "",
+  }));
 }
 
 /** Monta o recibo com os dados atuais da venda. Não lê custo, margem nem lucro. */
@@ -43,6 +62,7 @@ async function loadReceipt(supabase: any, receiptId: string): Promise<ReceiptDat
     discount: 0,
     total: Number(r.total ?? 0),
     paymentMethod: "",
+    payments: await loadPayments(supabase, r.order_id),
     deliveryMethod: "",
     deliveryPlace: "",
     deliveryDate: "",

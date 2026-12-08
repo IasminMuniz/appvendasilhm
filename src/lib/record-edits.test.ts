@@ -3,7 +3,7 @@ import { frozenReceipt, type ReceiptData } from "./receipt";
 import { rebalanceInstallments } from "./payments";
 import { stockWithBaseline } from "./stock";
 
-const issued: ReceiptData = { id: "receipt", number: 1, issuedAt: "2026-12-08T19:00:00Z", saleDate: "2026-12-08T18:00:00Z", orderId: "sale", saleCode: "V-0001", status: "pago", customer: { name: "Ana", phone: "11988887777", cpf: "" }, items: [{ name: "Vestido", type: "Vestido", size: "G", condition: "Novo", quantity: 1, total: 100 }], discount: 10, total: 90, paymentMethod: "Pix", deliveryMethod: "Retirada", deliveryPlace: "", deliveryDate: "" };
+const issued: ReceiptData = { id: "receipt", number: 1, issuedAt: "2026-12-08T19:00:00Z", saleDate: "2026-12-08T18:00:00Z", orderId: "sale", saleCode: "V-0001", status: "pago", customer: { name: "Ana", phone: "11988887777", cpf: "" }, items: [{ name: "Vestido", type: "Vestido", size: "G", condition: "Novo", quantity: 1, total: 100 }], discount: 10, total: 90, paymentMethod: "Pix", payments: [], deliveryMethod: "Retirada", deliveryPlace: "", deliveryDate: "" };
 describe("preservação na edição", () => {
   it("recibo conserva cliente, itens, valores e datas capturados, mesmo após editar a origem", () => {
     const r = frozenReceipt({ ...issued, total: 200, customer: { name: "Outra cliente", phone: "", cpf: "" }, items: [] }, issued, "entregue");

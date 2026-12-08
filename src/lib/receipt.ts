@@ -33,6 +33,16 @@ export interface ReceiptItem {
   total: number;
 }
 
+/** Parcela combinada com a cliente (data e valor); lida da venda, sempre atual. */
+export interface ReceiptPayment {
+  number: number;
+  amount: number;
+  /** Data combinada (AAAA-MM-DD). */
+  dueDate: string;
+  /** Data em que foi recebida; vazio = ainda a pagar. */
+  paidAt: string;
+}
+
 export interface ReceiptData {
   id: string;
   number: number;
@@ -48,6 +58,8 @@ export interface ReceiptData {
   /** Valor final pago pelo cliente (já com desconto). */
   total: number;
   paymentMethod: string;
+  /** Parcelas da venda, em ordem; vazio quando a venda não tem parcelas registradas. */
+  payments: ReceiptPayment[];
   deliveryMethod: string;
   deliveryPlace: string;
   deliveryDate: string;
@@ -105,6 +117,24 @@ export function receiptItems(d: Pick<ReceiptData, "items" | "total" | "discount"
   });
 }
 
+/** Parcelamento e datas de pagamento, iguais na tela, no PDF e no texto copiado. */
+export function receiptPayments(d: Pick<ReceiptData, "payments">): { plan: string; lines: string[] } | null {
+  const list = d.payments;
+  const only = list[0];
+  if (!only) return null;
+  if (list.length === 1) {
+    return {
+      plan: "À vista",
+      lines: [only.paidAt ? `Pago em ${formatStoreDate(only.paidAt)}` : `Data de pagamento: ${formatStoreDate(only.dueDate)}`],
+    };
+  }
+  return {
+    plan: `${list.length}x`,
+    lines: list.map((p, idx) =>
+      `${idx + 1}ª parcela: ${money(p.amount)} - ${p.paidAt ? `paga em ${formatStoreDate(p.paidAt)}` : `vence em ${formatStoreDate(p.dueDate)}`}`),
+  };
+}
+
 export const isCancelled = (d: Pick<ReceiptData, "status">) => d.status === "cancelado";
 export const isMetroDelivery = (d: Pick<ReceiptData, "deliveryMethod">) =>
   d.deliveryMethod === METRO_DELIVERY;
@@ -135,6 +165,8 @@ export function receiptText(d: ReceiptData, s: ReceiptSettings): string {
     ...receiptTotals(d).map(([l, v]) => `${l}: ${v}`),
     `Pagamento: ${d.paymentMethod || "-"}`,
   ];
+  const pay = receiptPayments(d);
+  if (pay) lines.push(`Parcelamento: ${pay.plan}`, ...pay.lines);
   if (isMetroDelivery(d) && (d.deliveryPlace || d.deliveryDate)) {
     lines.push("");
     if (d.deliveryPlace) lines.push(`Local de entrega: ${d.deliveryPlace}`);
