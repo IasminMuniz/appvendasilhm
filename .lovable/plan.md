@@ -37,6 +37,10 @@ No detalhe da venda o desconto pode ser alterado. Como isso muda o valor cobrado
 
 A entrada passa a ser o valor final sem mudar as contas do Caixa: o valor gravado da venda já será o valor final, e as parcelas são geradas a partir dele.
 
+## 3.1 Exportação de vendas
+
+A exportação de vendas ganha a coluna "Desconto" (R$); o valor da venda exportado é o valor final.
+
 ## 4. Recibo (tela, PDF e texto copiado)
 
 - Sem desconto: igual a hoje.
@@ -61,6 +65,7 @@ Situação atual: as 3 compras registradas têm frete da compra zerado e o valor
   - em Despesas, em um quadro separado "Juros de compras" (total do mês e lista das compras), somente leitura;
   - na Exportação de compras (valor real, valor a pagar e juros).
   Os juros não viram um lançamento de despesa a pagar: eles já saem do Caixa dentro do valor a pagar da compra, então não são contados duas vezes.
+- **Dashboard**: os "Juros de compras" do mês são somados às despesas do mês (não entram nas despesas fixas nem no cálculo de quanto falta vender para cobri-las).
 - "Total investido" (Compras e Dashboard) continua pelo valor real.
 - Compras antigas: valor a pagar igual ao valor real, sem juros; nada muda nelas.
 
@@ -82,14 +87,14 @@ Situação atual: as 3 compras registradas têm frete da compra zerado e o valor
 - Despesas (quadro "Juros de compras" e categoria "Frete/entrega")
 - Cotar Frete (texto do botão/aviso de que o frete vai para Despesas)
 - Caixa (saída das compras pelo valor a pagar; sem mudança de layout)
-- Exportação (colunas novas nas compras)
+- Exportação (colunas novas nas compras e coluna "Desconto" nas vendas)
+- Dashboard (despesas do mês passam a incluir os juros de compras)
 - Lista de Vendas: sem mudança de layout; mostra o valor final automaticamente.
 
 ## Fora desta entrega (não altero)
 
 - Configuração de preços de embalagem e a divisão do Caixa.
 - Produtos, estoque, numeração e histórico de recibos.
-- Dashboard: sem mudança.
 
 ## Detalhes técnicos
 
@@ -103,8 +108,3 @@ Situação atual: as 3 compras registradas têm frete da compra zerado e o valor
 - Compras: `ALTER TABLE public.purchases ADD COLUMN amount_to_pay numeric` (nulo = igual ao valor real, `CHECK >= 0`). `purchases.amount` continua sendo o valor real; `refreshAverageCost` não muda. Função única em `src/lib/` para valor a pagar efetivo, juros em R$ e em %; usada por `compras.tsx`, `getCashFlow` (saídas e período), Despesas e Exportação. Testes: em branco = valor real, juros, desconto na compra, custo médio sem juros, saída do Caixa pelo valor a pagar.
 - Frete: `ALTER TABLE public.expenses ADD COLUMN order_id uuid` (nulo, sem chave estrangeira obrigatória para a despesa sobreviver à exclusão da venda) para localizar e substituir a despesa de frete da venda; `usarFreteNaVenda` deixa de tocar em `other_costs`, `other_cost_type`, `profit` e `margin_percent`; "Frete/entrega" entra em `EXPENSE_CATEGORIES`. Teste da regra de substituir/remover a despesa.
 - Sem mudança de permissões nas três migrações (colunas novas em tabelas existentes).
-
-## Ideias opcionais
-
-- Incluir a coluna "Desconto" na exportação de vendas.
-- Somar "Juros de compras" às despesas do mês no Dashboard.
