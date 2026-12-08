@@ -41,11 +41,10 @@ export const Route = createFileRoute("/_authenticated/codigos")({
 
 const PARTS = [
   ["VE", "Categoria", "Vestido"],
-  ["F01", "Fornecedor", "PML Fashion (tela Fornecedores)"],
   ["CM", "Estilo", "Camadas/Babados"],
   ["BR", "Cor", "Branco"],
   ["B", "Padrão", "Bordado"],
-  ["01", "Modelo nº", "1º modelo com o mesmo fornecedor, estilo, cor e padrão"],
+  ["01", "Modelo nº", "1º modelo com o mesmo estilo e padrão"],
   ["U", "Tamanho", "Único (os demais tamanhos aparecem como estão: P, M, 38...)"],
 ] as const;
 
@@ -138,7 +137,7 @@ function CodesPage() {
               {product.code && <div className="mt-1 text-xs text-muted-foreground">Código: {product.code}</div>}
             </TableCell>
             <TableCell className="min-w-40 break-all whitespace-normal font-mono">{product.sku || "Não preenchido"}</TableCell>
-            <TableCell className="min-w-40 whitespace-normal text-muted-foreground">{[product.supplier, product.style, product.color, product.pattern, product.size].filter(Boolean).join(" · ")}</TableCell>
+            <TableCell className="min-w-40 whitespace-normal text-muted-foreground">{[product.product_type, product.style, product.color, product.pattern, product.size].filter(Boolean).join(" · ")}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </section>}
@@ -151,7 +150,11 @@ function CodesPage() {
 
       {!query.trim() && <section className="min-w-0 space-y-3 border-t pt-6">
           <h2 className="text-lg font-semibold">Estrutura do SKU</h2>
-          <p className="break-all font-mono text-xl font-semibold">VE-F01-CM-BR-B01-U</p>
+          <p className="break-all font-mono text-xl font-semibold">VE-CM-BR-B01-U</p>
+          <p className="text-sm text-muted-foreground">
+            O fornecedor não faz mais parte do SKU: ele fica registrado em cada compra. Os SKUs antigos, com o
+            código do fornecedor depois de VE (ex.: VE-F01-CM-BR-B01-U), continuam valendo como estão.
+          </p>
           <Table>
             <TableHeader>
               <TableRow>

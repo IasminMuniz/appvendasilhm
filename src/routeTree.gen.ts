@@ -45,6 +45,7 @@ import { Route as AuthenticatedProdutosNovoRouteImport } from './routes/_authent
 import { Route as AuthenticatedRecibosIndexRouteImport } from './routes/_authenticated/recibos.index'
 import { Route as AuthenticatedRecibosIdRouteImport } from './routes/_authenticated/recibos.$id'
 import { Route as AuthenticatedClientesIdEditarRouteImport } from './routes/_authenticated/clientes.$id.editar'
+import { Route as AuthenticatedProdutosModeloIdRouteImport } from './routes/_authenticated/produtos.modelo.$id'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -242,6 +243,12 @@ const AuthenticatedClientesIdEditarRoute =
     path: '/editar',
     getParentRoute: () => AuthenticatedClientesIdRoute,
   } as any)
+const AuthenticatedProdutosModeloIdRoute =
+  AuthenticatedProdutosModeloIdRouteImport.update({
+    id: '/produtos/modelo/$id',
+    path: '/produtos/modelo/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -285,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/produtos/': typeof AuthenticatedProdutosIndexRoute
   '/recibos/': typeof AuthenticatedRecibosIndexRoute
   '/clientes/$id/editar': typeof AuthenticatedClientesIdEditarRoute
+  '/produtos/modelo/$id': typeof AuthenticatedProdutosModeloIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -323,6 +331,7 @@ export interface FileRoutesByTo {
   '/produtos': typeof AuthenticatedProdutosIndexRoute
   '/recibos': typeof AuthenticatedRecibosIndexRoute
   '/clientes/$id/editar': typeof AuthenticatedClientesIdEditarRoute
+  '/produtos/modelo/$id': typeof AuthenticatedProdutosModeloIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -363,6 +372,7 @@ export interface FileRoutesById {
   '/_authenticated/produtos/': typeof AuthenticatedProdutosIndexRoute
   '/_authenticated/recibos/': typeof AuthenticatedRecibosIndexRoute
   '/_authenticated/clientes/$id/editar': typeof AuthenticatedClientesIdEditarRoute
+  '/_authenticated/produtos/modelo/$id': typeof AuthenticatedProdutosModeloIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/produtos/'
     | '/recibos/'
     | '/clientes/$id/editar'
+    | '/produtos/modelo/$id'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/produtos'
     | '/recibos'
     | '/clientes/$id/editar'
+    | '/produtos/modelo/$id'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -480,6 +492,7 @@ export interface FileRouteTypes {
     | '/_authenticated/produtos/'
     | '/_authenticated/recibos/'
     | '/_authenticated/clientes/$id/editar'
+    | '/_authenticated/produtos/modelo/$id'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -749,6 +762,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientesIdEditarRouteImport
       parentRoute: typeof AuthenticatedClientesIdRoute
     }
+    '/_authenticated/produtos/modelo/$id': {
+      id: '/_authenticated/produtos/modelo/$id'
+      path: '/produtos/modelo/$id'
+      fullPath: '/produtos/modelo/$id'
+      preLoaderRoute: typeof AuthenticatedProdutosModeloIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -801,6 +821,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPedidosIndexRoute: typeof AuthenticatedPedidosIndexRoute
   AuthenticatedProdutosIndexRoute: typeof AuthenticatedProdutosIndexRoute
   AuthenticatedRecibosIndexRoute: typeof AuthenticatedRecibosIndexRoute
+  AuthenticatedProdutosModeloIdRoute: typeof AuthenticatedProdutosModeloIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -831,6 +852,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPedidosIndexRoute: AuthenticatedPedidosIndexRoute,
   AuthenticatedProdutosIndexRoute: AuthenticatedProdutosIndexRoute,
   AuthenticatedRecibosIndexRoute: AuthenticatedRecibosIndexRoute,
+  AuthenticatedProdutosModeloIdRoute: AuthenticatedProdutosModeloIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

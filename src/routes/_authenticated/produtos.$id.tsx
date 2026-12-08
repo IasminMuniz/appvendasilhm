@@ -1,38 +1,29 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, CopyPlus, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { deleteProduct, getProduct, updateProduct } from "@/lib/products.functions";
+import { deleteProduct, getProduct } from "@/lib/products.functions";
+import { updateVariation } from "@/lib/models.functions";
 import { formatDateTime } from "@/lib/commercial-constants";
-import { ProductForm, productToFormValues } from "@/components/products/product-form";
+import { VariationForm, variationToFormValues } from "@/components/products/product-form";
 import { ProductImages } from "@/components/products/product-images";
 import { AdDialog } from "@/components/products/ad-dialog";
 import { RecordDates } from "@/components/record-dates";
+import { productStyles } from "@/lib/clothing";
 
-const integrationQueryOptions = (id: string) =>
-  queryOptions({
-    queryKey: ["product", id],
-    queryFn: () => getProduct({ data: { id } }),
-  });
+const variationQueryOptions = (id: string) =>
+  queryOptions({ queryKey: ["product", id], queryFn: () => getProduct({ data: { id } }) });
 
 export const Route = createFileRoute("/_authenticated/produtos/$id")({
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(integrationQueryOptions(params.id)),
-  component: EditIntegrationPage,
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(variationQueryOptions(params.id)),
+  component: VariationPage,
   errorComponent: ({ error }) => (
     <p role="alert" className="text-sm text-destructive">
       {(error as Error).message}
@@ -41,76 +32,73 @@ export const Route = createFileRoute("/_authenticated/produtos/$id")({
   notFoundComponent: () => <p>Produto não encontrado.</p>,
   head: () => ({
     meta: [
-      { title: "Editar produto - Nexus 360" },
-      {
-        name: "description",
-        content: "Atualize os dados, custo, preço e SKU da peça.",
-      },
-      { property: "og:title", content: "Editar produto - Nexus 360" },
-      {
-        property: "og:description",
-        content: "Edição de peças da loja.",
-      },
+      { title: "Editar variação - Nexus 360" },
+      { name: "description", content: "Atualize cor, tamanho, estoque, preço e condição da variação." },
+      { property: "og:title", content: "Editar variação - Nexus 360" },
+      { property: "og:description", content: "Edição de uma cor e tamanho do modelo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
 });
 
-function EditIntegrationPage() {
+function VariationPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data } = useSuspenseQuery(integrationQueryOptions(id));
-  const integration = data.product;
-
+  const { data } = useSuspenseQuery(variationQueryOptions(id));
+  const product = data.product;
+  const modelId = product.model_id;
   const [error, setError] = useState<string | null>(null);
+  const fromPurchases = !!data.movement && data.movement.entradas > 0;
+  const back = () =>
+    modelId ? navigate({ to: "/produtos/modelo/$id", params: { id: modelId } }) : navigate({ to: "/produtos" });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["products"] });
+    queryClient.invalidateQueries({ queryKey: ["product", id] });
+  };
 
   const update = useMutation({
-    mutationFn: updateProduct,
+    mutationFn: updateVariation,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["products"] });
-      queryClient.invalidateQueries({ queryKey: ["product", id] });
-      toast.success("Produto atualizado.");
-      navigate({ to: "/produtos" });
+      refresh();
+      toast.success("Variação atualizada.");
+      back();
     },
     onError: (err) => {
-      const message = err instanceof Error ? err.message : "Erro ao atualizar produto.";
+      const message = err instanceof Error ? err.message : "Erro ao atualizar.";
       setError(message);
       toast.error(message);
     },
   });
-
   const remove = useMutation({
     mutationFn: deleteProduct,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["products"] });
-      toast.success("Produto excluído.");
-      navigate({ to: "/produtos" });
+      refresh();
+      toast.success("Variação excluída.");
+      back();
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao excluir produto."),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao excluir."),
   });
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" asChild>
-          <Link to="/produtos">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Voltar
-          </Link>
-        </Button>
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="outline" asChild>
-            <Link to="/produtos/novo" search={{ copiar: id }}>
-              <CopyPlus className="mr-2 h-4 w-4" />
-              Duplicar
+          {modelId ? (
+            <Link to="/produtos/modelo/$id" params={{ id: modelId }}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Voltar ao modelo
             </Link>
-          </Button>
-
-          <AdDialog product={integration} />
-
+          ) : (
+            <Link to="/produtos">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Voltar
+            </Link>
+          )}
+        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <AdDialog product={product} />
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" disabled={remove.isPending}>
@@ -120,16 +108,14 @@ function EditIntegrationPage() {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Excluir produto?</AlertDialogTitle>
+                <AlertDialogTitle>Excluir esta variação?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Esta ação remove o produto permanentemente.
+                  Remove só esta cor e tamanho. O modelo e as outras variações continuam.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate({ data: { id } })}>
-                  Excluir
-                </AlertDialogAction>
+                <AlertDialogAction onClick={() => remove.mutate({ data: { id } })}>Excluir</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -158,12 +144,9 @@ function EditIntegrationPage() {
             </div>
           ) : (
             <p className="text-muted-foreground">
-              Nenhuma compra recebida lançada para este produto. O estoque é o número digitado no
-              cadastro
-              {data.movement?.saidas
-                ? `, já descontadas ${data.movement.saidas} peça(s) vendida(s)`
-                : ""}
-              . Lance a compra em Compras (status Recebido) para o estoque ser calculado sozinho.
+              Nenhuma compra recebida lançada para esta variação. O estoque é o número digitado no cadastro
+              {data.movement?.saidas ? `, já descontadas ${data.movement.saidas} peça(s) vendida(s)` : ""}. Lance a
+              compra em Compras (status Recebido) para o estoque e o custo serem calculados sozinhos.
             </p>
           )}
         </CardContent>
@@ -171,32 +154,27 @@ function EditIntegrationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Editar produto</CardTitle>
-          <RecordDates createdAt={integration.created_at} />
+          <CardTitle>Editar variação</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Atualizado em: {formatDateTime(integration.updated_at)}
+            {[product.product_type, product.material, productStyles(product).join(" + "), product.pattern]
+              .filter(Boolean)
+              .join(" · ")}
+            {modelId ? " · dados do modelo, alterados na tela do modelo." : ""}
           </p>
+          <RecordDates createdAt={product.created_at} />
+          <p className="text-sm text-muted-foreground">Atualizado em: {formatDateTime(product.updated_at)}</p>
         </CardHeader>
         <CardContent>
-          <ProductForm
-            initial={productToFormValues(integration)}
-            productId={id}
-            stockLocked={!!data.movement && data.movement.entradas > 0}
-            submitLabel="Salvar alterações"
+          <VariationForm
+            key={product.updated_at}
+            initial={variationToFormValues(product)}
+            sku={product.sku}
+            fromPurchases={fromPurchases}
             pending={update.isPending}
             error={error}
             onSubmit={(v) => {
               setError(null);
-              update.mutate({
-                data: {
-                  ...v,
-                  id,
-                  category: integration.category ?? "",
-                  code: integration.code ?? "",
-                  specifications:
-                    (integration.specifications as { label: string; value: string }[]) ?? [],
-                },
-              });
+              update.mutate({ data: { ...v, id } });
             }}
           />
         </CardContent>

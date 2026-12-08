@@ -1117,6 +1117,55 @@ export type Database = {
           },
         ]
       }
+      product_models: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          material: string | null
+          model_code: string | null
+          model_number: number | null
+          name: string
+          pattern: string | null
+          product_type: string
+          style: string | null
+          style_extras: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          material?: string | null
+          model_code?: string | null
+          model_number?: number | null
+          name: string
+          pattern?: string | null
+          product_type?: string
+          style?: string | null
+          style_extras?: string[]
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          material?: string | null
+          model_code?: string | null
+          model_number?: number | null
+          name?: string
+          pattern?: string | null
+          product_type?: string
+          style?: string | null
+          style_extras?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_price_history: {
         Row: {
           changed_by: string
@@ -1171,6 +1220,7 @@ export type Database = {
           id: string
           margin_percent: number
           material: string | null
+          model_id: string | null
           model_number: number | null
           name: string
           pattern: string | null
@@ -1206,6 +1256,7 @@ export type Database = {
           id?: string
           margin_percent?: number
           material?: string | null
+          model_id?: string | null
           model_number?: number | null
           name: string
           pattern?: string | null
@@ -1240,6 +1291,7 @@ export type Database = {
           id?: string
           margin_percent?: number
           material?: string | null
+          model_id?: string | null
           model_number?: number | null
           name?: string
           pattern?: string | null
@@ -1257,7 +1309,15 @@ export type Database = {
           updated_at?: string
           weight?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "product_models"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

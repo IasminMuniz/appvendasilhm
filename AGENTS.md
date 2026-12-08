@@ -15,3 +15,7 @@
 - Keep product type, material and style lists in `src/lib/clothing.ts`; use `stylesFor`/`productStyles` everywhere so `products.style` stays the first style (the SKU one) and `style_extras` holds the rest.
 - Build ad text only in `src/lib/ad-text.ts` and receipt content only in `src/lib/receipt.ts` (shared by the page, the PDF and the copied text), so the three outputs never diverge and never include cost, margin or profit.
 - Issue receipts only through the `issue_receipt` database function: it locks and numbers with max+1, so numbers never repeat or skip; receipt rows are never updated or deleted by the app.
+- Catalog has three levels: `product_models` (model) → `products` (variation = color + size; sales, purchases, images and stock keep pointing at `products.id`) → purchases. Never store the supplier on a model or variation; `products.supplier` is read-only history.
+- Create variations and assign the SKU model number only through `src/lib/catalog.server.ts` (`createVariations`, `assignModelNumber`), from both Produtos and Compras, so SKUs never diverge; legacy SKUs (`isLegacySku`) are never regenerated.
+- A variation's `cost` is the weighted average of its received purchases, written by `refreshAverageCost` on every purchase save/delete so profit, Dashboard and Caixa read one value; variations without purchases keep the typed cost.
+- Query keys for model data start with `["products", ...]` so every existing `["products"]` invalidation also refreshes the model list and model page.

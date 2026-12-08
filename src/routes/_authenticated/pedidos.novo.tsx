@@ -223,7 +223,7 @@ function NewOrderPage() {
                           <SelectItem key={product.id} value={product.id}>
                             {[
                               product.name,
-                              product.supplier,
+                              product.color,
                               product.size && `Tam. ${product.size}`,
                               `estoque ${product.stock ?? 0}`,
                               `R$ ${(product.price ?? 0).toFixed(2)}`,

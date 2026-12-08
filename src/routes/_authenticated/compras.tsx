@@ -32,6 +32,9 @@ import {
   savePurchase,
 } from "@/lib/finance.functions";
 import { listProducts } from "@/lib/products.functions";
+import { listModels } from "@/lib/models.functions";
+import { saveSupplier } from "@/lib/store.functions";
+import { variationLabel } from "@/lib/catalog";
 import { suppliersQueryOptions } from "@/components/products/product-form";
 import { PAYMENT_METHODS } from "@/lib/sales";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
@@ -44,6 +47,8 @@ import { storeToday } from "@/lib/store-dates";
 const purchasesQuery = () =>
   queryOptions({ queryKey: ["purchases"], queryFn: () => listPurchases() });
 const productsQuery = () => queryOptions({ queryKey: ["products"], queryFn: () => listProducts() });
+const modelsQuery = () => queryOptions({ queryKey: ["products", "models"], queryFn: () => listModels() });
+const NEW_MODEL = "__new_model__";
 
 export const Route = createFileRoute("/_authenticated/compras")({
   loader: ({ context }) => context.queryClient.ensureQueryData(purchasesQuery()),
@@ -62,6 +67,8 @@ export const Route = createFileRoute("/_authenticated/compras")({
 
 /** unit = preço de UMA peça; o total do item é calculado (unit × quantidade). */
 type NewProductForm = {
+  /** Modelo já cadastrado; vazio = modelo novo. */
+  model_id: string;
   name: string;
   product_type: (typeof PRODUCT_TYPES)[number];
   style: string;
@@ -75,7 +82,7 @@ type ItemForm = {
   description: string;
   quantity: string;
   unit: string;
-  /** Produto que ainda não existe: será cadastrado neste fornecedor ao salvar a compra. */
+  /** Variação que ainda não existe: será cadastrada ao salvar a compra (o fornecedor fica só na compra). */
   new_product?: NewProductForm | null;
 };
 type Form = {
@@ -92,6 +99,7 @@ type Form = {
 const NO_PRODUCT = "__none__";
 const NEW_PRODUCT = "__new__";
 const emptyNewProduct = (): NewProductForm => ({
+  model_id: "",
   name: "",
   product_type: DEFAULT_PRODUCT_TYPE,
   style: "",
@@ -126,7 +134,9 @@ function PurchasesPage() {
   const { data } = useSuspenseQuery(purchasesQuery());
   const { data: products } = useQuery(productsQuery());
   const { data: suppliers } = useQuery(suppliersQueryOptions);
+  const { data: models } = useQuery(modelsQuery());
   const qc = useQueryClient();
+  const [newSupplier, setNewSupplier] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   // Rascunho do cadastro novo: volta se a tela fechar antes de salvar.
   const draft = useDraft<Form>("compra-nova", form && !form.id ? form : null, {
@@ -149,6 +159,17 @@ function PurchasesPage() {
       if (!form?.id) draft.clear();
       setForm(null);
       toast.success("Compra salva.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const addSupplier = useMutation({
+    mutationFn: (name: string) => saveSupplier({ data: { name } }),
+    onSuccess: async (_r, name) => {
+      // Espera a lista recarregar: o campo só aceita um fornecedor que já esteja nas opções.
+      await qc.invalidateQueries({ queryKey: ["suppliers"] });
+      setForm((f) => (f ? { ...f, supplier: name } : f));
+      setNewSupplier(null);
+      toast.success("Fornecedor cadastrado.");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -200,10 +221,8 @@ function PurchasesPage() {
         : [{ product_id: "", description: p.description, quantity: "1", unit: String(p.amount) }],
     });
 
-  // Mesmo nome pode existir em mais de um fornecedor: mostra só os produtos do fornecedor da compra.
-  const ofSupplier = (products ?? []).filter((p) => form?.supplier && p.supplier === form.supplier);
-  // Com fornecedor escolhido, só os produtos dele (o produto pertence ao fornecedor).
-  const supplierProducts = form?.supplier ? ofSupplier : (products ?? []);
+  // O fornecedor fica na compra, não no produto: qualquer variação pode ser comprada de qualquer fornecedor.
+  const supplierProducts = products ?? [];
 
   const setItem = (idx: number, patch: Partial<ItemForm>) =>
     form &&
@@ -400,7 +419,11 @@ function PurchasesPage() {
                         amount: itemTotal(i),
                         new_product:
                           !i.product_id && i.new_product
-                            ? { ...i.new_product, price: Number(i.new_product.price || 0) }
+                            ? {
+                                ...i.new_product,
+                                model_id: i.new_product.model_id || null,
+                                price: Number(i.new_product.price || 0),
+                              }
                             : null,
                       })),
                   },
@@ -419,10 +442,22 @@ function PurchasesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="sup">Fornecedor</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="sup">Fornecedor</Label>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0"
+                      onClick={() => setNewSupplier("")}
+                    >
+                      + Novo fornecedor
+                    </Button>
+                  </div>
                   <Select
+                    key={(suppliers ?? []).length}
                     value={form.supplier || undefined}
-                    onValueChange={(v) => setForm({ ...form, supplier: v })}
+                    onValueChange={(v) => v && setForm({ ...form, supplier: v })}
                   >
                     <SelectTrigger id="sup">
                       <SelectValue placeholder="Selecione" />
@@ -506,9 +541,7 @@ function PurchasesPage() {
                                 : {
                                     product_id: v,
                                     new_product: null,
-                                    description: [prod?.name, prod?.sku]
-                                      .filter(Boolean)
-                                      .join(" · "),
+                                    description: prod ? variationLabel(prod) : "",
                                   },
                           );
                         }}
@@ -517,15 +550,13 @@ function PurchasesPage() {
                           <SelectValue placeholder="Produto" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value={NEW_PRODUCT} disabled={!form.supplier}>
-                            {form.supplier
-                              ? `+ Produto novo da ${form.supplier}`
-                              : "+ Produto novo (escolha o fornecedor antes)"}
+                          <SelectItem value={NEW_PRODUCT}>
+                            + Produto novo (modelo, cor ou tamanho)
                           </SelectItem>
                           <SelectItem value={NO_PRODUCT}>Sem produto (ex.: embalagem)</SelectItem>
                           {supplierProducts.map((p) => (
                             <SelectItem key={p.id} value={p.id}>
-                              {[p.name, p.sku].filter(Boolean).join(" · ")}
+                              {variationLabel(p)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -573,6 +604,7 @@ function PurchasesPage() {
                     {it.new_product && (
                       <NewProductFields
                         value={it.new_product}
+                        models={(models ?? []).filter((m) => !m.orphan)}
                         onChange={(np) => setItem(idx, { new_product: np })}
                       />
                     )}
@@ -589,7 +621,8 @@ function PurchasesPage() {
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   Coloque o preço de UMA peça; o total é calculado sozinho. Ao marcar como Recebido,
-                  o estoque e o custo do produto são atualizados — e o lucro das vendas também.
+                  a compra entra no estoque da variação e o custo passa a ser a média das compras
+                  recebidas (o lucro das vendas é recalculado).
                 </p>
               </div>
 
@@ -627,18 +660,55 @@ function PurchasesPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={newSupplier !== null} onOpenChange={(o) => !o && setNewSupplier(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Novo fornecedor</DialogTitle>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (newSupplier?.trim()) addSupplier.mutate(newSupplier.trim());
+            }}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="new-supplier-name">Nome do fornecedor</Label>
+              <Input
+                id="new-supplier-name"
+                autoFocus
+                required
+                maxLength={80}
+                value={newSupplier ?? ""}
+                onChange={(e) => setNewSupplier(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Endereço, contato e observações podem ser completados depois em Fornecedores.
+              </p>
+            </div>
+            <Button type="submit" className="w-full" disabled={addSupplier.isPending}>
+              {addSupplier.isPending ? "Salvando..." : "Cadastrar e usar nesta compra"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-/** Campos do produto novo, cadastrado a partir da compra no fornecedor dela (o SKU sai sozinho). */
+/** Campos da variação nova, cadastrada a partir da compra em um modelo existente ou novo (o SKU sai sozinho). */
 function NewProductFields({
   value,
+  models,
   onChange,
 }: {
   value: NewProductForm;
+  models: { id: string; name: string; product_type: string; style: string | null; pattern: string | null }[];
   onChange: (v: NewProductForm) => void;
 }) {
+  const existing = !!value.model_id;
   const set = (patch: Partial<NewProductForm>) => onChange({ ...value, ...patch });
   const pick = (
     key: "style" | "color" | "pattern" | "size",
@@ -664,13 +734,50 @@ function NewProductFields({
   return (
     <div className="grid gap-2 rounded-md bg-muted/40 p-2 sm:col-span-5 sm:grid-cols-6">
       <label className="space-y-1 sm:col-span-6">
-        <span className="text-xs text-muted-foreground">Nome do produto novo</span>
-        <Input
-          placeholder="Ex.: Vestido Longo Preto Três Marias com Bojo"
-          value={value.name}
-          onChange={(e) => set({ name: e.target.value })}
-        />
+        <span className="text-xs text-muted-foreground">Modelo</span>
+        <Select
+          value={value.model_id || NEW_MODEL}
+          onValueChange={(v) => {
+            const m = models.find((x) => x.id === v);
+            set(
+              m
+                ? {
+                    model_id: m.id,
+                    name: m.name,
+                    product_type: (PRODUCT_TYPES as readonly string[]).includes(m.product_type)
+                      ? (m.product_type as NewProductForm["product_type"])
+                      : DEFAULT_PRODUCT_TYPE,
+                    style: m.style ?? "",
+                    pattern: m.pattern ?? "",
+                  }
+                : { model_id: "", name: "" },
+            );
+          }}
+        >
+          <SelectTrigger aria-label="Modelo">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NEW_MODEL}>+ Modelo novo</SelectItem>
+            {models.map((m) => (
+              <SelectItem key={m.id} value={m.id}>
+                {m.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
+      {!existing && (
+        <label className="space-y-1 sm:col-span-6">
+          <span className="text-xs text-muted-foreground">Nome do modelo novo</span>
+          <Input
+            placeholder="Ex.: Vestido Longo Três Marias com Bojo TM62"
+            value={value.name}
+            onChange={(e) => set({ name: e.target.value })}
+          />
+        </label>
+      )}
+      {!existing && (
       <label className="space-y-1">
         <span className="text-xs text-muted-foreground">Tipo de produto</span>
         <Select
@@ -691,21 +798,24 @@ function NewProductFields({
           </SelectContent>
         </Select>
       </label>
-      {pick(
-        "style",
-        "Estilo",
-        stylesFor(value.product_type).map((x) => x.value),
       )}
+      {!existing &&
+        pick(
+          "style",
+          "Estilo",
+          stylesFor(value.product_type).map((x) => x.value),
+        )}
       {pick(
         "color",
         "Cor",
         COLORS.map((x) => x.value),
       )}
-      {pick(
-        "pattern",
-        "Padrão",
-        PATTERNS.map((x) => x.value),
-      )}
+      {!existing &&
+        pick(
+          "pattern",
+          "Padrão",
+          PATTERNS.map((x) => x.value),
+        )}
       {pick("size", "Tamanho", SIZES)}
       <label className="space-y-1 sm:col-span-2">
         <span className="text-xs text-muted-foreground">Preço de venda (R$)</span>
@@ -719,8 +829,8 @@ function NewProductFields({
         />
       </label>
       <p className="text-xs text-muted-foreground sm:col-span-6">
-        Ao salvar a compra, o produto é cadastrado neste fornecedor com SKU automático e já vai para
-        Produtos. O custo é o preço de 1 peça desta compra.
+        Ao salvar a compra, a cor e o tamanho entram no modelo com SKU automático (sem fornecedor) e
+        já aparecem em Produtos. O custo vem das compras recebidas.
       </p>
     </div>
   );

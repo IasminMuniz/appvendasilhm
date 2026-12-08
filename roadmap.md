@@ -12,8 +12,7 @@
 # Padronização dos nomes por modelo
 
 - [x] Listar os 12 produtos e propor 6 grupos, com códigos MC27, CJ90, LB48, VB63, BF15 e TM82.
-- [ ] Aguardar a confirmação da tabela e das divergências de cor antes de alterar produtos.
-- [ ] Após o OK, aplicar somente nomes e observações e conferir o resultado final.
+- [x] Substituído: os produtos já têm código no nome e foram agrupados em modelos (ver "Produtos em três níveis").
 
 # Datas dos cadastros
 
@@ -46,3 +45,10 @@
 - [x] Gerador de anúncio com dois tipos e estações do Metrô editáveis.
 - [x] Recibo de venda: emitir, PDF, imprimir, copiar texto, histórico e configurações.
 - [x] Testes e conferência no app.
+
+# Produtos em três níveis (modelo, variação, compra)
+
+- [x] Criar a estrutura de modelos e agrupar os 21 produtos em 11 modelos, sem alterar SKU, estoque, preço, custo ou vendas.
+- [x] Lista por modelo com filtros, cadastro com vários tamanhos, tela do modelo com "Adicionar cor" e custo por fornecedor.
+- [x] Compras com "+ Novo fornecedor", SKU novo sem fornecedor e custo médio ponderado.
+- [ ] Conferir no app uma venda de variação nova e o recibo dela (aguarda a primeira venda real, para não gastar numeração).

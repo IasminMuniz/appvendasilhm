@@ -130,16 +130,21 @@ export interface SkuInput {
   size?: string | null;
 }
 
-/** VE-[fornecedor]-[estilo]-[cor]-[padrão][modelo 2 dígitos]-[tamanho]; null se incompleto. */
+/**
+ * VE-[estilo]-[cor]-[padrão][modelo 2 dígitos]-[tamanho]; null se incompleto.
+ * O fornecedor não faz mais parte do SKU: só entra (VE-[fornecedor]-...) quando informado,
+ * que é o formato dos SKUs antigos.
+ */
 export function buildSku(i: SkuInput, suppliers: Coded = SUPPLIERS): string | null {
-  const s = codeOf(suppliers, i.supplier);
+  const s = i.supplier ? codeOf(suppliers, i.supplier) : "";
   const st = codeOf(STYLES, i.style) ?? codeOf(SHOE_STYLES, i.style);
   const c = codeOf(COLORS, i.color);
   const p = codeOf(PATTERNS, i.pattern);
   const m = i.model_number;
-  if (!s || !st || !c || !p || !i.size || m == null || !Number.isInteger(m) || m < 0) return null;
+  if (s === undefined || !st || !c || !p || !i.size || m == null || !Number.isInteger(m) || m < 0)
+    return null;
   const size = i.size === "Único" ? "U" : i.size;
-  return `VE-${s}-${st}-${c}-${p}${String(m).padStart(2, "0")}-${size}`;
+  return `VE-${s ? `${s}-` : ""}${st}-${c}-${p}${String(m).padStart(2, "0")}-${size}`;
 }
 
 /** Margem sobre o preço de venda, em %, arredondada a 2 casas. */

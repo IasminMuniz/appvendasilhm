@@ -25,15 +25,19 @@ const MAX_MB = 8;
 export function ProductImages({
   productId,
   images,
+  title = "Fotos",
 }: {
   productId: string;
   images: ProductImage[];
+  /** Título do bloco (na tela do modelo, a cor das fotos). */
+  title?: string;
 }) {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["product", productId] });
+    qc.invalidateQueries({ queryKey: ["products"] });
     qc.invalidateQueries({ queryKey: ["product-primary-images"] });
   };
 
@@ -95,7 +99,7 @@ export function ProductImages({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle>Fotos</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <Button
           type="button"
           variant="outline"

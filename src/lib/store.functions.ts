@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { z } from "zod";
-import { SUPPLIERS, nextModelNumber, nextSupplierCode } from "@/lib/clothing";
+import { SUPPLIERS, nextSupplierCode } from "@/lib/clothing";
 import { DEFAULT_PACKAGING_COST, normalizePackagingItems } from "@/lib/sales";
 import { type CashPlan, normalizePlan } from "@/lib/cash";
 import { recalcOrders } from "@/lib/order-recalc";
@@ -202,34 +202,6 @@ export const savePackagingItems = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return { ok: true };
-  });
-
-/** Próximo Modelo nº livre para a combinação fornecedor + estilo + cor + padrão. */
-export const getNextModelNumber = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
-  .inputValidator((d) =>
-    z
-      .object({
-        supplier: z.string().max(80),
-        style: z.string().max(80),
-        color: z.string().max(80),
-        pattern: z.string().max(80),
-        excludeId: z.string().uuid().optional(),
-      })
-      .parse(d),
-  )
-  .handler(async ({ data, context }) => {
-    let q = context.supabase
-      .from("products")
-      .select("id, model_number")
-      .eq("supplier", data.supplier)
-      .eq("style", data.style)
-      .eq("color", data.color)
-      .eq("pattern", data.pattern);
-    if (data.excludeId) q = q.neq("id", data.excludeId);
-    const { data: rows, error } = await q;
-    if (error) throw new Error(error.message);
-    return { next: nextModelNumber((rows ?? []).map((r) => r.model_number)) };
   });
 
 /** Plano do caixa (aporte inicial e % de cada pote), guardado nas configurações da loja. */

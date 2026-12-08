@@ -1,0 +1,2 @@
+ALTER TABLE public.product_models ADD COLUMN model_number integer;
+COMMENT ON COLUMN public.product_models.model_number IS 'Modelo nº usado no SKU sem fornecedor das variações novas; atribuído na primeira variação nova.';

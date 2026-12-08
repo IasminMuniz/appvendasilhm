@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { z } from "zod";
-import { DEFAULT_PRODUCT_TYPE, PRODUCT_TYPES, buildSku, calcMargin, nextModelNumber } from "@/lib/clothing";
-import { fetchSuppliers } from "@/lib/store.functions";
+import { DEFAULT_PRODUCT_TYPE, PRODUCT_TYPES } from "@/lib/clothing";
+import { type ModelLike, createVariations, refreshAverageCost } from "@/lib/catalog.server";
 import { recountStock } from "@/lib/stock.server";
 import { recalcOrders, recalcSalesForProducts, saleDeductionsOf } from "@/lib/order-recalc";
 import { effectivePackaging, profitOf } from "@/lib/sales";
@@ -19,6 +19,8 @@ const newProductSchema = z.object({
   size: z.string().max(20).optional().or(z.literal("")),
   price: z.coerce.number().min(0).default(0),
   product_type: z.enum(PRODUCT_TYPES).default(DEFAULT_PRODUCT_TYPE),
+  /** Modelo já existente: só cria a variação (cor + tamanho) nele. */
+  model_id: z.string().uuid().optional().nullable().or(z.literal("")),
 });
 
 const purchaseItemSchema = z.object({
@@ -26,77 +28,64 @@ const purchaseItemSchema = z.object({
   description: z.string().trim().min(1, "Descreva o item").max(200),
   quantity: z.coerce.number().int().min(1, "Quantidade mínima é 1"),
   amount: z.coerce.number().min(0),
-  /** Produto que ainda não existe: é cadastrado a partir da compra, ligado ao fornecedor dela. */
+  /** Variação que ainda não existe: é cadastrada a partir da compra (o fornecedor fica só na compra). */
   new_product: newProductSchema.optional().nullable(),
 });
 
 /**
- * Cadastra (ou reaproveita) o produto de um item novo da compra.
- * O produto pertence ao fornecedor: mesmo nome em outro fornecedor vira outro produto/SKU.
+ * Cadastra (ou reaproveita) a variação de um item novo da compra, no modelo escolhido
+ * ou em um modelo novo. O fornecedor não entra no produto: fica registrado só na compra.
  */
 async function ensureProductFromPurchase(
   supabase: any,
-  supplier: string,
   np: z.infer<typeof newProductSchema>,
   unitCost: number,
 ): Promise<string> {
+  let model: ModelLike | null = null;
+  if (np.model_id) {
+    const { data } = await supabase.from("product_models").select("*").eq("id", np.model_id).maybeSingle();
+    model = data;
+  } else {
+    const { data } = await supabase
+      .from("product_models")
+      .select("*")
+      .eq("name", np.name)
+      .eq("product_type", np.product_type)
+      .limit(1);
+    model = data?.[0] ?? null;
+  }
+  if (!model) {
+    const { data: created, error } = await supabase
+      .from("product_models")
+      .insert({
+        name: np.name,
+        model_code: /\b([A-Z]{2}\d{2})\s*$/.exec(np.name)?.[1] ?? null,
+        product_type: np.product_type,
+        style: np.style || null,
+        pattern: np.pattern || null,
+      })
+      .select("*")
+      .single();
+    if (error) throw new Error(`Não consegui cadastrar "${np.name}": ${error.message}`);
+    model = created as ModelLike;
+  }
+  if (!np.color || !np.size) throw new Error(`Escolha a cor e o tamanho de "${model.name}".`);
   const { data: existing } = await supabase
     .from("products")
     .select("id")
-    .eq("supplier", supplier)
-    .eq("name", np.name)
-    .eq("size", np.size || "")
-    .maybeSingle();
-  if (existing?.id) return existing.id;
-
-  const suppliers = (await fetchSuppliers(supabase)).map((x) => ({ value: x.name, code: x.code }));
-  let modelNumber: number | null = null;
-  if (np.style && np.color && np.pattern) {
-    const { data: rows } = await supabase
-      .from("products")
-      .select("model_number")
-      .eq("supplier", supplier)
-      .eq("style", np.style)
-      .eq("color", np.color)
-      .eq("pattern", np.pattern);
-    modelNumber = nextModelNumber(
-      (rows ?? []).map((r: { model_number: number | null }) => r.model_number),
-    );
-  }
-  const sku = buildSku(
-    {
-      supplier,
-      style: np.style,
-      color: np.color,
-      pattern: np.pattern,
-      size: np.size,
-      model_number: modelNumber,
-    },
-    suppliers,
-  );
-  const cost = Math.round(unitCost * 100) / 100;
-  const { data: created, error } = await supabase
-    .from("products")
-    .insert({
-      name: np.name,
-      product_type: np.product_type,
-      supplier,
-      style: np.style || null,
-      color: np.color || null,
-      pattern: np.pattern || null,
-      size: np.size || null,
-      model_number: modelNumber,
-      sku,
-      cost,
-      price: np.price,
-      margin_percent: calcMargin(np.price, cost),
-      stock: 0,
-      active: true,
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(`Não consegui cadastrar "${np.name}": ${error.message}`);
-  return created.id;
+    .eq("model_id", model.id)
+    .eq("color", np.color)
+    .eq("size", np.size)
+    .limit(1);
+  if (existing?.[0]?.id) return existing[0].id;
+  const [id] = await createVariations(supabase, model, {
+    color: np.color,
+    sizes: [{ size: np.size, quantity: 0 }],
+    price: np.price,
+    cost: Math.round(unitCost * 100) / 100,
+    condition: "novo",
+  });
+  return id!;
 }
 
 const purchaseSchema = z.object({
@@ -112,14 +101,16 @@ const purchaseSchema = z.object({
 
 type PurchaseItemRow = { product_id: string | null; quantity: number; amount: number };
 
-/** Soma (sign 1) ou devolve (sign -1) ao estoque os itens com produto; ao somar, atualiza o custo. */
+/**
+ * Soma (sign 1) ou devolve (sign -1) ao estoque os itens com produto.
+ * O custo não é gravado aqui: vem do custo médio das compras (refreshAverageCost).
+ */
 async function applyPurchaseStock(
   supabase: any,
   items: PurchaseItemRow[],
-  freight: number,
+  _freight: number,
   sign: 1 | -1,
 ) {
-  const itemsTotal = items.reduce((s, i) => s + Number(i.amount), 0);
   for (const it of items) {
     if (!it.product_id || it.quantity <= 0) continue;
     const { data: prod } = await supabase
@@ -131,11 +122,6 @@ async function applyPurchaseStock(
     const patch: Record<string, number> = {
       stock: Math.max(0, Number(prod.stock ?? 0) + sign * it.quantity),
     };
-    if (sign === 1) {
-      // Custo unitário = valor pago no item + parte proporcional do frete, dividido pela quantidade.
-      const freightShare = itemsTotal > 0 ? (Number(it.amount) / itemsTotal) * freight : 0;
-      patch.cost = Math.round(((Number(it.amount) + freightShare) / it.quantity) * 100) / 100;
-    }
     await supabase.from("products").update(patch).eq("id", it.product_id);
   }
 }
@@ -168,14 +154,11 @@ export const savePurchase = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     const { id, items, ...r } = data;
-    // Itens com produto novo: cadastra o produto no fornecedor da compra (gera o SKU).
-    if (items.some((i) => i.new_product && !i.product_id) && !r.supplier)
-      throw new Error("Escolha o fornecedor da compra para cadastrar produtos novos.");
+    // Itens com produto novo: cadastra a variação no modelo (gera o SKU, sem fornecedor).
     for (const i of items) {
       if (i.new_product && !i.product_id) {
         i.product_id = await ensureProductFromPurchase(
           sb,
-          r.supplier!,
           i.new_product,
           i.amount / Math.max(1, i.quantity),
         );
@@ -206,6 +189,7 @@ export const savePurchase = createServerFn({ method: "POST" })
     };
 
     let purchaseId = id;
+    let previousProducts: string[] = [];
     if (id) {
       const { data: current, error: readError } = await sb
         .from("purchases")
@@ -213,6 +197,7 @@ export const savePurchase = createServerFn({ method: "POST" })
         .eq("id", id)
         .single();
       if (readError) throw new Error(readError.message);
+      previousProducts = (current.purchase_items ?? []).map((i) => i.product_id ?? "");
       if (current.stock_added)
         await applyPurchaseStock(
           sb,
@@ -245,11 +230,11 @@ export const savePurchase = createServerFn({ method: "POST" })
     if (r.status === "Recebido") {
       await applyPurchaseStock(sb, cleanItems, r.freight, 1);
       await sb.from("purchases").update({ stock_added: true }).eq("id", purchaseId!);
-      await recalcSalesForProducts(
-        sb,
-        cleanItems.map((i) => i.product_id ?? ""),
-      );
     }
+    // Custo médio ponderado das compras recebidas, e lucro das vendas com essas peças.
+    const touched = [...previousProducts, ...cleanItems.map((i) => i.product_id ?? "")];
+    await refreshAverageCost(sb, touched);
+    await recalcSalesForProducts(sb, touched);
     return { ok: true };
   });
 
@@ -272,6 +257,9 @@ export const deletePurchase = createServerFn({ method: "POST" })
     }
     const { error } = await context.supabase.from("purchases").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+    const touched = (current?.purchase_items ?? []).map((i) => i.product_id ?? "");
+    await refreshAverageCost(context.supabase, touched);
+    await recalcSalesForProducts(context.supabase, touched);
     return { ok: true };
   });
 
