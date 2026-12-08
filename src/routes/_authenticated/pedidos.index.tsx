@@ -1,3 +1,4 @@
+import { RecordOptions } from "@/components/record-options";
 import { saleCode } from "@/lib/sales";
 import { ReceiptButton } from "@/components/sales/receipt-button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -87,7 +88,8 @@ function OrdersPage() {
 
   const handleEdit = () => {
     if (selection.selected.length === 1) {
-      navigate({ to: "/pedidos/$id", params: { id: selection.selected[0]! } });
+      const id = selection.selected[0];
+      if (id) navigate({ to: "/pedidos/$id", params: { id }, search: { edit: true } });
       return;
     }
     toast.info("Selecione apenas uma venda para abrir o formulário de edição.");
@@ -199,6 +201,7 @@ function OrdersPage() {
                       </div>
                     </div>
                   </Link>
+                  <RecordOptions onEdit={() => navigate({ to: "/pedidos/$id", params: { id: order.id }, search: { edit: true } })} />
                   <ReceiptButton orderId={order.id} compact />
                 </div>
               ))}

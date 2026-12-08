@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { ReceiptButton } from "@/components/sales/receipt-button";
+import { EditSaleDialog } from "@/components/sales/edit-sale-dialog";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import { ArrowLeft, History, Trash2 } from "lucide-react";
@@ -41,7 +42,7 @@ import {
 import { OrderPaymentsCard } from "@/components/sales/payment-plan";
 import { OrderReturnCard } from "@/components/sales/return-card";
 import { returnTypeLabel } from "@/lib/returns";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RecordDates } from "@/components/record-dates";
 import { formatStoreDateTime } from "@/lib/store-dates";
 
@@ -54,6 +55,8 @@ const orderQueryOptions = (id: string) =>
   });
 
 export const Route = createFileRoute("/_authenticated/pedidos/$id")({
+  validateSearch: (search: Record<string, unknown>): { edit?: boolean } =>
+    search["edit"] === true || search["edit"] === "true" ? { edit: true } : {},
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(orderQueryOptions(params.id)),
   component: OrderDetailPage,
@@ -116,6 +119,9 @@ function OrderDetailPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+  useEffect(() => {
+    setSale({ channel: order.channel ?? "", payment_method: order.payment_method ?? "", delivery_method: order.delivery_method ?? "", delivery_place: order.delivery_place ?? "", delivery_date: order.delivery_date ?? "", discount: String(order.discount_amount ?? 0) });
+  }, [order.updated_at]);
 
   const remove = useMutation({
     mutationFn: deleteOrder,
@@ -168,6 +174,7 @@ function OrderDetailPage() {
           <RecordDates createdAt={order.created_at} />
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <EditSaleDialog order={order} initiallyOpen={Route.useSearch().edit ?? false} />
           <ReceiptButton orderId={order.id} />
           <Button variant="outline" size="sm" asChild>
             <Link

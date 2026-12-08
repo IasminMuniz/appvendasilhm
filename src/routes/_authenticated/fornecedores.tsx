@@ -1,3 +1,4 @@
+import { RecordOptions } from "@/components/record-options";
 import { friendlyError } from "@/lib/error-message";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -142,35 +143,7 @@ function SuppliersPage() {
                   <RecordDates createdAt={s.created_at} />
                 </div>
                 {s.id && (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Editar"
-                      onClick={() =>
-                        setForm({
-                          id: s.id!,
-                          name: s.name,
-                          address: s.address ?? "",
-                          phone: s.phone ?? "",
-                          instagram: s.instagram ?? "",
-                          notes: s.notes ?? "",
-                        })
-                      }
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Excluir"
-                      onClick={() =>
-                        confirm(`Excluir ${s.name}?`) && remove.mutate({ data: { id: s.id! } })
-                      }
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
+                  <RecordOptions onEdit={() => { if (s.id) setForm({ id: s.id, name: s.name, address: s.address ?? "", phone: s.phone ?? "", instagram: s.instagram ?? "", notes: s.notes ?? "" }); }} onDelete={() => { if (s.id && confirm(`Excluir ${s.name}?`)) remove.mutate({ data: { id: s.id } }); }} />
                 )}
               </div>
             ))}
@@ -191,6 +164,9 @@ function SuppliersPage() {
                 setForm(empty());
               }}
             />
+          )}
+          {form && (
+            <RecordDates createdAt={form.id ? data.find(s => s.id === form.id)?.created_at : undefined} />
           )}
           {form && (
             <form
@@ -243,8 +219,9 @@ function SuppliersPage() {
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
               </div>
+              <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={save.isPending}>Cancelar</Button>
               <Button type="submit" className="w-full" disabled={save.isPending}>
-                {save.isPending ? "Salvando..." : "Salvar fornecedor"}
+                {save.isPending ? "Salvando..." : form.id ? "Salvar alterações" : "Salvar fornecedor"}
               </Button>
             </form>
           )}

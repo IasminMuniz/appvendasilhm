@@ -1,0 +1,1 @@
+DO $$ DECLARE f text; sig text; BEGIN FOREACH sig IN ARRAY ARRAY['public.edit_sale_atomic(uuid,timestamptz,jsonb,jsonb)','public.edit_purchase_atomic(uuid,timestamptz,jsonb,jsonb)'] LOOP f:=pg_get_functiondef(sig::regprocedure); f:=replace(f,'FROM public.products p WHERE p.id=x.product_id','FROM public.products prod WHERE prod.id=x.product_id'); EXECUTE f; END LOOP; END; $$;

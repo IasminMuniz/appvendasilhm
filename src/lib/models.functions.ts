@@ -314,7 +314,7 @@ export const updateVariation = createServerFn({ method: "POST" })
         price: data.price,
         cost,
         margin_percent: calcMargin(data.price, cost),
-        ...(hasPurchases ? {} : { stock: data.stock }),
+        ...(hasPurchases ? {} : { stock: data.stock, ...(current.stock_baseline != null ? { stock_baseline: current.stock_baseline + data.stock - current.stock } : {}) }),
         condition: data.condition,
         condition_notes: data.condition === "seminovo" ? data.condition_notes || null : null,
         description: data.description || null,

@@ -6,6 +6,7 @@ import {
   conditionLabel,
   normalizeReceiptSettings,
   receiptCode,
+  frozenReceipt,
 } from "@/lib/receipt";
 import { DEFAULT_PRODUCT_TYPE } from "@/lib/clothing";
 import { saleCode } from "@/lib/sales";
@@ -46,6 +47,10 @@ async function loadReceipt(supabase: any, receiptId: string): Promise<ReceiptDat
     deliveryPlace: "",
     deliveryDate: "",
   };
+  if (r.snapshot) {
+    const { data: live } = r.order_id ? await supabase.from("orders").select("status").eq("id", r.order_id).maybeSingle() : { data: null };
+    return frozenReceipt(base, r.snapshot, live?.status ?? "");
+  }
   if (!r.order_id) return base;
 
   const { data: o } = await supabase
@@ -102,10 +107,10 @@ export const issueReceipt = createServerFn({ method: "POST" })
 export const getReceipt = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => ({
-    receipt: await loadReceipt(context.supabase, data.id),
-    settings: await readSettings(context.supabase),
-  }));
+  .handler(async ({ data, context }) => {
+    const receipt = await loadReceipt(context.supabase, data.id);
+    return { receipt, settings: receipt.issuedSettings ?? await readSettings(context.supabase) };
+  });
 
 /** PDF do recibo em base64 (o navegador transforma em arquivo para baixar). */
 export const getReceiptPdf = createServerFn({ method: "GET" })
@@ -115,7 +120,7 @@ export const getReceiptPdf = createServerFn({ method: "GET" })
     const receipt = await loadReceipt(context.supabase, data.id);
     // Carregado só aqui: um problema no PDF não pode derrubar a lista nem a emissão.
     const { buildReceiptPdf } = await import("@/lib/receipt-pdf.server");
-    const bytes = await buildReceiptPdf(receipt, await readSettings(context.supabase));
+    const bytes = await buildReceiptPdf(receipt, receipt.issuedSettings ?? await readSettings(context.supabase));
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000)
       binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -131,7 +136,12 @@ export const listReceipts = createServerFn({ method: "GET" })
       .select("*, orders(status, total, order_number, payment_method, customers(name, phone))")
       .order("receipt_number", { ascending: false });
     if (error) throw new Error(error.message);
-    return (data ?? []).map((r) => ({
+    return (data ?? []).map((r) => {
+      const snapshot = r.snapshot && typeof r.snapshot === "object" && !Array.isArray(r.snapshot) ? r.snapshot : null;
+      const customer = snapshot?.["customer"];
+      const name = customer && typeof customer === "object" && !Array.isArray(customer) ? customer["name"] : null;
+      const phone = customer && typeof customer === "object" && !Array.isArray(customer) ? customer["phone"] : null;
+      return ({
       id: r.id,
       number: r.receipt_number,
       code: receiptCode(r.receipt_number),
@@ -139,13 +149,13 @@ export const listReceipts = createServerFn({ method: "GET" })
       saleDate: r.sale_date,
       orderId: r.order_id,
       saleCode: r.orders?.order_number ? saleCode(r.orders.order_number) : "",
-      customerName: r.orders?.customers?.name ?? r.customer_name,
-      customerPhone: r.orders?.customers?.phone ?? "",
-      total: Number(r.orders?.total ?? r.total ?? 0),
-      paymentMethod: r.orders?.payment_method ?? "",
+      customerName: typeof name === "string" ? name : r.customer_name,
+      customerPhone: typeof phone === "string" ? phone : r.orders?.customers?.phone ?? "",
+      total: Number(snapshot?.["total"] ?? r.total ?? 0),
+      paymentMethod: typeof snapshot?.["paymentMethod"] === "string" ? snapshot["paymentMethod"] : r.orders?.payment_method ?? "",
       cancelled: r.orders?.status === "cancelado",
       saleRemoved: !r.order_id,
-    }));
+    }); });
   });
 
 export const getReceiptSettings = createServerFn({ method: "GET" })

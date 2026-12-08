@@ -12,6 +12,7 @@ import {
   toCustomerPayload,
 } from "@/components/customers/customer-form-fields";
 import { validateContactFields } from "@/lib/masks";
+import { RecordDates } from "@/components/record-dates";
 
 const customerQueryOptions = (id: string) =>
   queryOptions({
@@ -76,6 +77,7 @@ function EditCustomerPage() {
       queryClient.invalidateQueries({ queryKey: ["customers"] });
       queryClient.invalidateQueries({ queryKey: ["customer", id] });
       queryClient.invalidateQueries({ queryKey: ["customer-detail", id] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       toast.success("Cliente atualizado.");
       navigate({ to: "/clientes/$id", params: { id } });
     },
@@ -98,6 +100,7 @@ function EditCustomerPage() {
       <Card>
         <CardHeader>
           <CardTitle>Editar cliente</CardTitle>
+          <RecordDates createdAt={customer.created_at} />
         </CardHeader>
         <CardContent>
           <form
@@ -119,6 +122,7 @@ function EditCustomerPage() {
             <Button type="submit" className="w-full" disabled={mutation.isPending}>
               {mutation.isPending ? "Salvando..." : "Salvar alterações"}
             </Button>
+            <Button type="button" variant="outline" asChild><Link to="/clientes/$id" params={{ id }}>Cancelar</Link></Button>
           </form>
         </CardContent>
       </Card>

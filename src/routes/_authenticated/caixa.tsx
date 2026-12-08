@@ -1,3 +1,4 @@
+import { RecordOptions } from "@/components/record-options";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -110,6 +111,7 @@ function CashPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [editingAporte, setEditingAporte] = useState<string | null>(null);
   const [aporte, setAporte] = useState({
     contribution_date: storeToday(),
     amount: "",
@@ -122,8 +124,9 @@ function CashPage() {
     mutationFn: saveContribution,
     onSuccess: () => {
       refreshCash();
-      setAporte({ ...aporte, amount: "", description: "" });
-      toast.success("Aporte registrado.");
+      setEditingAporte(null);
+      setAporte({ contribution_date: storeToday(), amount: "", description: "" });
+      toast.success("Aporte salvo.");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -227,7 +230,7 @@ function CashPage() {
             onSubmit={(e) => {
               e.preventDefault();
               addAporte.mutate({
-                data: { ...aporte, amount: Number(aporte.amount || 0) },
+                data: { ...aporte, ...(editingAporte ? { id: editingAporte } : {}), amount: Number(aporte.amount || 0) },
               });
             }}
           >
@@ -263,8 +266,9 @@ function CashPage() {
               />
             </div>
             <Button type="submit" disabled={addAporte.isPending}>
-              {addAporte.isPending ? "Salvando..." : "Adicionar aporte"}
+              {addAporte.isPending ? "Salvando..." : editingAporte ? "Salvar alterações" : "Adicionar aporte"}
             </Button>
+            {editingAporte && <Button type="button" variant="outline" onClick={() => { setEditingAporte(null); setAporte({ contribution_date: storeToday(), amount: "", description: "" }); }}>Cancelar</Button>}
           </form>
           {data.contributions.length === 0 ? (
             <p className="text-muted-foreground">Nenhum aporte registrado.</p>
@@ -279,19 +283,10 @@ function CashPage() {
                   </div>
                   <span className="flex items-center gap-2">
                     <span className="font-semibold">{formatCurrency(c.amount)}</span>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Excluir aporte"
-                      title="Excluir aporte"
-                      disabled={removeAporte.isPending}
-                      onClick={() => {
-                        if (window.confirm("Excluir este aporte?"))
-                          removeAporte.mutate({ data: { id: c.id } });
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <RecordOptions disabled={removeAporte.isPending} onEdit={() => {
+                      setEditingAporte(c.id); setAporte({ contribution_date: c.date, amount: String(c.amount), description: c.description });
+                      document.getElementById("aportes")?.scrollIntoView({ block: "start" });
+                    }} onDelete={() => { if (window.confirm("Excluir este aporte?")) removeAporte.mutate({ data: { id: c.id } }); }} />
                   </span>
                 </li>
               ))}

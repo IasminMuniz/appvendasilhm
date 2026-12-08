@@ -93,14 +93,12 @@ export const saveSupplier = createServerFn({ method: "POST" })
         .select("name")
         .eq("id", id)
         .single();
-      const { error } = await context.supabase.from("suppliers").update(row).eq("id", id);
+      const { data: saved, error } = await context.supabase.from("suppliers").update(row).eq("id", id).select("id");
       if (error) throw new Error(error.message);
+      if (saved?.length !== 1) throw new Error("Fornecedor não encontrado ou sem permissão para editar.");
       // Mantém produtos e compras ligados ao fornecedor se o nome mudar.
       if (before && before.name !== row.name) {
-        await context.supabase
-          .from("products")
-          .update({ supplier: row.name })
-          .eq("supplier", before.name);
+        // products.supplier is immutable origin history, not the live supplier link.
         await context.supabase
           .from("purchases")
           .update({ supplier: row.name })

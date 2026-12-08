@@ -6,7 +6,6 @@ import { fetchCashPlan, fetchPackagingCost } from "@/lib/store.functions";
 import { effectivePackaging, profitOf, saleCode } from "@/lib/sales";
 import { saleDeductionsOf } from "@/lib/order-recalc";
 import { insertOrderPayments, paymentPlanSchema } from "@/lib/payments.functions";
-import { rebalanceInstallments } from "@/lib/payments";
 
 type LiveOrder = {
   total: number | null;

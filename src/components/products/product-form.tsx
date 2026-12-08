@@ -39,9 +39,10 @@ export function variationToFormValues(p: any): VariationFormValues {
 }
 
 /** Edição de uma variação (cor + tamanho): estoque, preço, condição e nome usado na venda. */
-export function VariationForm({ initial, sku, pending, error, onSubmit, fromPurchases = false }: {
+export function VariationForm({ initial, sku, pending, error, onSubmit, onCancel, fromPurchases = false }: {
   initial: VariationFormValues; sku: string | null; pending: boolean; error: string | null;
   onSubmit: (v: VariationFormValues) => void;
+  onCancel?: () => void;
   /** Estoque e custo calculados pelas compras recebidas (campos bloqueados). */
   fromPurchases?: boolean;
 }) {
@@ -122,6 +123,7 @@ export function VariationForm({ initial, sku, pending, error, onSubmit, fromPurc
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button type="submit" className="w-full" disabled={pending}>{pending ? "Salvando..." : "Salvar alterações"}</Button>
+      {onCancel && <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>Cancelar</Button>}
     </form>
   );
 }

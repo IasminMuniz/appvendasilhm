@@ -197,6 +197,20 @@
       "when": 1796759703533,
       "tag": "0027_editable_records_atomic_and_receipt_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796759903258,
+      "tag": "0028_preserve_edit_item_ids_and_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796760253851,
+      "tag": "0029_edit_rpc_product_alias",
+      "breakpoints": true
     }
   ]
 }

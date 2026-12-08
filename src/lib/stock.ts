@@ -14,6 +14,9 @@ export interface StockCount {
   estoque: number;
 }
 
+export const stockWithBaseline = (baseline: number, incoming: number, outgoing: number) =>
+  Math.max(0, baseline + incoming - outgoing);
+
 export function countStock(moves: StockMove[]): Map<string, StockCount> {
   const map = new Map<string, StockCount>();
   for (const m of moves) {

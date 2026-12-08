@@ -302,8 +302,9 @@ function ModelPage() {
           >
             <ModelFields value={form} onChange={setForm} />
             <Button type="submit" className="w-full" disabled={save.isPending}>
-              {save.isPending ? "Salvando..." : "Salvar modelo"}
+              {save.isPending ? "Salvando..." : "Salvar alterações"}
             </Button>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setForm(modelToFormValues(model))}>Cancelar</Button>
           </form>
         </CardContent>
       </Card>

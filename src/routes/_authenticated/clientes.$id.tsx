@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useParams, useRouterState } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -58,7 +58,7 @@ const customerQueryOptions = (id: string) =>
 export const Route = createFileRoute("/_authenticated/clientes/$id")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(customerQueryOptions(params.id)),
-  component: CustomerDetailPage,
+  component: CustomerLayout,
   head: () => ({
     meta: [
       { title: "Ficha do Cliente - Plataforma Comercial" },
@@ -74,6 +74,11 @@ export const Route = createFileRoute("/_authenticated/clientes/$id")({
     ],
   }),
 });
+
+function CustomerLayout() {
+  const editing = useRouterState({ select: state => state.location.pathname.endsWith("/editar") });
+  return <>{!editing && <CustomerDetailPage />}<Outlet /></>;
+}
 
 const stageLabel = (stage: string) => LEAD_STAGES.find((s) => s.value === stage)?.label ?? stage;
 

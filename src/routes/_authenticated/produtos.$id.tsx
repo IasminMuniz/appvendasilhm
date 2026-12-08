@@ -171,6 +171,7 @@ function VariationPage() {
             sku={product.sku}
             fromPurchases={fromPurchases}
             pending={update.isPending}
+            onCancel={back}
             error={error}
             onSubmit={(v) => {
               setError(null);

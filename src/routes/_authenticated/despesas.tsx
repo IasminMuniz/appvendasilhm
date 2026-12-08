@@ -1,3 +1,4 @@
+import { RecordOptions } from "@/components/record-options";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   queryOptions,
@@ -383,22 +384,7 @@ function ExpensesPage() {
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
                       )}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label="Editar"
-                        onClick={() => edit(x)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label="Excluir"
-                        onClick={() => setToDelete(x)}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <RecordOptions onEdit={() => edit(x)} onDelete={() => setToDelete(x)} />
                     </div>
                   </div>
                 );
@@ -674,8 +660,9 @@ function ExpensesPage() {
                   </p>
                 </div>
               )}
+              <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={save.isPending}>Cancelar</Button>
               <Button type="submit" className="w-full" disabled={save.isPending}>
-                {save.isPending ? "Salvando..." : "Salvar despesa"}
+                {save.isPending ? "Salvando..." : form.id ? "Salvar alterações" : "Salvar despesa"}
               </Button>
             </form>
           )}

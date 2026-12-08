@@ -1,3 +1,4 @@
+import { RecordOptions } from "@/components/record-options";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   queryOptions,
@@ -79,6 +80,7 @@ type NewProductForm = {
   price: string;
 };
 type ItemForm = {
+  id?: string;
   product_id: string;
   description: string;
   quantity: string;
@@ -88,6 +90,7 @@ type ItemForm = {
 };
 type Form = {
   id?: string;
+  expected_updated_at?: string;
   purchase_date: string;
   supplier: string;
   status: (typeof PURCHASE_STATUSES)[number];
@@ -162,7 +165,7 @@ function PurchasesPage() {
     setForm(d ? { ...empty(), ...d } : empty());
   };
   const done = () => {
-    for (const k of ["purchases", "store-dashboard", "products", "orders", "order", "cash-flow"])
+    for (const k of ["purchases", "store-dashboard", "products", "orders", "order", "cash-flow", "dashboard", "receipts"])
       qc.invalidateQueries({ queryKey: [k] });
   };
   const save = useMutation({
@@ -216,6 +219,7 @@ function PurchasesPage() {
   const edit = (p: (typeof purchases)[number]) =>
     setForm({
       id: p.id,
+      expected_updated_at: p.updated_at,
       purchase_date: p.purchase_date,
       supplier: p.supplier ?? "",
       status: (PURCHASE_STATUSES as readonly string[]).includes(p.status)
@@ -227,6 +231,7 @@ function PurchasesPage() {
       notes: p.notes ?? "",
       items: p.purchase_items.length
         ? p.purchase_items.map((i) => ({
+            id: i.id,
             product_id: i.product_id ?? "",
             description: i.description,
             quantity: String(i.quantity),
@@ -377,27 +382,9 @@ function PurchasesPage() {
                         </span>
                       )}
                     </span>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Editar"
-                      disabled={data.migrationPending}
-                      onClick={() => edit(p)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Excluir"
-                      onClick={() =>
-                        confirm(
-                          "Excluir esta compra? Se ela já foi recebida, o estoque será devolvido.",
-                        ) && remove.mutate({ data: { id: p.id } })
-                      }
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <RecordOptions disabled={data.migrationPending} onEdit={() => edit(p)} onDelete={() => {
+                      if (confirm("Excluir esta compra? Se ela já foi recebida, o estoque será devolvido.")) remove.mutate({ data: { id: p.id } });
+                    }} />
                   </div>
                 </div>
               ))}
@@ -421,6 +408,9 @@ function PurchasesPage() {
             />
           )}
           {form && (
+            <RecordDates createdAt={form.id ? purchases.find(p => p.id === form.id)?.created_at : undefined} />
+          )}
+          {form && (
             <form
               className="space-y-4"
               onSubmit={(e) => {
@@ -428,6 +418,7 @@ function PurchasesPage() {
                 save.mutate({
                   data: {
                     id: form.id,
+                    ...(form.expected_updated_at ? { expected_updated_at: form.expected_updated_at } : {}),
                     purchase_date: form.purchase_date,
                     supplier: form.supplier,
                     status: form.status,
@@ -440,6 +431,7 @@ function PurchasesPage() {
                         (i) => i.description.trim() || i.product_id || i.new_product?.name.trim(),
                       )
                       .map((i) => ({
+                        ...(i.id ? { id: i.id } : {}),
                         product_id: i.product_id || null,
                         description: (i.new_product?.name || i.description).trim(),
                         quantity: Number(i.quantity || 1),
@@ -577,7 +569,7 @@ function PurchasesPage() {
                           <SelectValue placeholder="Produto" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value={NEW_PRODUCT}>
+                          <SelectItem value={NEW_PRODUCT} disabled={!!form.id}>
                             + Produto novo (modelo, cor ou tamanho)
                           </SelectItem>
                           <SelectItem value={NO_PRODUCT}>Sem produto (ex.: embalagem)</SelectItem>
@@ -709,8 +701,9 @@ function PurchasesPage() {
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
               </div>
+              <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={save.isPending}>Cancelar</Button>
               <Button type="submit" className="w-full" disabled={save.isPending}>
-                {save.isPending ? "Salvando..." : "Salvar compra"}
+                {save.isPending ? "Salvando..." : form.id ? "Salvar alterações" : "Salvar compra"}
               </Button>
             </form>
           )}

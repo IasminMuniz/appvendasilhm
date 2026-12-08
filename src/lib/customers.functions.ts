@@ -111,7 +111,7 @@ export const updateCustomer = createServerFn({ method: "POST" })
   .inputValidator((data) => customerSchema.extend({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { id, ...rest } = data;
-    const { error } = await context.supabase
+    const { data: saved, error } = await context.supabase
       .from("customers")
       .update({
         name: rest.name,
@@ -133,9 +133,10 @@ export const updateCustomer = createServerFn({ method: "POST" })
         last_activity_at: new Date().toISOString(),
 
       })
-      .eq("id", id);
+      .eq("id", id).select("id");
 
     if (error) throw new Error(error.message);
+    if (saved?.length !== 1) throw new Error("Cliente não encontrado ou sem permissão para editar.");
     return { ok: true };
   });
 

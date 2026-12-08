@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { z } from "zod";
 import { DEFAULT_PRODUCT_TYPE, PRODUCT_TYPES } from "@/lib/clothing";
 import { type ModelLike, createVariations, refreshAverageCost } from "@/lib/catalog.server";
-import { recountStock } from "@/lib/stock.server";
+import { recountStock, initializeStockBaselines } from "@/lib/stock.server";
 import { recalcOrders, recalcSalesForProducts, saleDeductionsOf } from "@/lib/order-recalc";
 import { effectivePackaging, profitOf } from "@/lib/sales";
 import { purchaseInterestTotal, purchasePayable } from "@/lib/purchases";
@@ -209,51 +209,26 @@ export const savePurchase = createServerFn({ method: "POST" })
       return { ok: true };
     }
 
-    let purchaseId = id;
-    let previousProducts: string[] = [];
-    if (id) {
-      const { data: current, error: readError } = await sb
-        .from("purchases")
-        .select("stock_added, freight, purchase_items(product_id, quantity, amount)")
-        .eq("id", id)
-        .single();
-      if (readError) throw new Error(readError.message);
-      previousProducts = (current.purchase_items ?? []).map((i) => i.product_id ?? "");
-      if (current.stock_added)
-        await applyPurchaseStock(
-          sb,
-          current.purchase_items ?? [],
-          Number(current.freight ?? 0),
-          -1,
-        );
-      const { error } = await sb
-        .from("purchases")
-        .update({ ...row, stock_added: false })
-        .eq("id", id);
-      if (error) throw new Error(error.message);
-      const { error: delError } = await sb.from("purchase_items").delete().eq("purchase_id", id);
-      if (delError) throw new Error(delError.message);
-    } else {
-      const { data: inserted, error } = await sb
+    if (r.status === "Recebido") await initializeStockBaselines(sb, cleanItems.map(i => i.product_id).filter((id): id is string => !!id));
+    const { data: inserted, error: insertError } = await sb
         .from("purchases")
         .insert({ ...row, created_by: context.userId })
         .select("id")
         .single();
-      if (error) throw new Error(error.message);
-      purchaseId = inserted.id;
-    }
+    if (insertError) throw new Error(insertError.message);
+    const purchaseId = inserted.id;
 
     const { error: itemsError } = await sb
       .from("purchase_items")
-      .insert(cleanItems.map((i) => ({ ...i, purchase_id: purchaseId! })));
+      .insert(cleanItems.map((i) => ({ ...i, purchase_id: purchaseId })));
     if (itemsError) throw new Error(itemsError.message);
 
     if (r.status === "Recebido") {
       await applyPurchaseStock(sb, cleanItems, r.freight, 1);
-      await sb.from("purchases").update({ stock_added: true }).eq("id", purchaseId!);
+      await sb.from("purchases").update({ stock_added: true }).eq("id", purchaseId);
     }
     // Custo médio ponderado das compras recebidas, e lucro das vendas com essas peças.
-    const touched = [...previousProducts, ...cleanItems.map((i) => i.product_id ?? "")];
+    const touched = cleanItems.map((i) => i.product_id ?? "");
     await refreshAverageCost(sb, touched);
     await recalcSalesForProducts(sb, touched);
     return { ok: true };
@@ -347,17 +322,18 @@ export const saveExpense = createServerFn({ method: "POST" })
     const paid = status === "Pago" ? paid_at || new Date().toISOString().slice(0, 10) : null;
 
     if (id) {
-      let { error } = await sb
+      let { data: saved, error } = await sb
         .from("expenses")
         .update({ ...base, status, paid_at: paid, purchase_date: bought })
-        .eq("id", id);
+        .eq("id", id).select("id");
       // Banco ainda sem as colunas de pagamento: salva sem elas.
       if (error && isMissingColumn(error.message))
-        ({ error } = await sb
+        ({ data: saved, error } = await sb
           .from("expenses")
           .update({ ...base, payment_method: undefined })
-          .eq("id", id));
+          .eq("id", id).select("id"));
       if (error) throw new Error(error.message);
+      if (saved?.length !== 1) throw new Error("Despesa não encontrada ou sem permissão para editar.");
       return { ok: true, created: 0 };
     }
 
@@ -446,12 +422,13 @@ export const saveContribution = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { id, ...r } = data;
     const row = { ...r, description: r.description || null };
-    const { error } = id
-      ? await context.supabase.from("capital_contributions").update(row).eq("id", id)
+    const { data: saved, error } = id
+      ? await context.supabase.from("capital_contributions").update(row).eq("id", id).select("id")
       : await context.supabase
           .from("capital_contributions")
-          .insert({ ...row, created_by: context.userId });
+          .insert({ ...row, created_by: context.userId }).select("id");
     if (error) throw new Error(error.message);
+    if (saved?.length !== 1) throw new Error("Aporte não encontrado ou sem permissão para salvar.");
     return { ok: true };
   });
 

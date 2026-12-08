@@ -51,6 +51,29 @@ export interface ReceiptData {
   deliveryMethod: string;
   deliveryPlace: string;
   deliveryDate: string;
+  /** Settings captured at issuance; later configuration changes do not rewrite it. */
+  issuedSettings?: ReceiptSettings;
+}
+
+/** Use only the receipt's captured, public fields; status cancellation remains live. */
+export function frozenReceipt(base: ReceiptData, raw: unknown, currentStatus: string): ReceiptData {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+  const v = raw as Record<string, unknown>;
+  if (!Array.isArray(v["items"]) || typeof v["customer"] !== "object" || !v["customer"]) return base;
+  const customer = v["customer"] as Record<string, unknown>;
+  const text = (key: string) => typeof v[key] === "string" ? v[key] as string : "";
+  const customerText = (key: string) => typeof customer[key] === "string" ? customer[key] as string : "";
+  return {
+    ...base, saleDate: text("saleDate") || base.saleDate, saleCode: text("saleCode"),
+    status: currentStatus === "cancelado" ? "cancelado" : text("status"),
+    customer: { name: customerText("name"), phone: customerText("phone"), cpf: customerText("cpf") },
+    items: v["items"].filter((i): i is Record<string, unknown> => !!i && typeof i === "object").map(i => ({
+      name: String(i["name"] ?? "Produto"), type: String(i["type"] ?? "Vestido"), size: String(i["size"] ?? ""), condition: String(i["condition"] ?? "Novo"), quantity: Number(i["quantity"] ?? 0), total: Number(i["total"] ?? 0),
+    })),
+    discount: Number(v["discount"] ?? 0), total: Number(v["total"] ?? base.total),
+    paymentMethod: text("paymentMethod"), deliveryMethod: text("deliveryMethod"), deliveryPlace: text("deliveryPlace"), deliveryDate: text("deliveryDate"),
+    issuedSettings: normalizeReceiptSettings(v["settings"]),
+  };
 }
 
 export const METRO_DELIVERY = "Estação do metrô";

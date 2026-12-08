@@ -1,3 +1,4 @@
+import { RecordOptions } from "@/components/record-options";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
@@ -153,6 +154,7 @@ function CustomersPage() {
                       </p>
                     )}
                   </button>
+                  <RecordOptions onEdit={() => navigate({ to: "/clientes/$id/editar", params: { id: customer.id } })} />
                 </div>
               ))}
             </div>
