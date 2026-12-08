@@ -11,6 +11,7 @@ import { RecordDates } from "@/components/record-dates";
 import { listCustomers } from "@/lib/customers.functions";
 import { listProducts } from "@/lib/products.functions";
 import { getOrder, updateOrder } from "@/lib/orders.functions";
+import { OrderPaymentsCard } from "@/components/sales/payment-plan";
 import { ProductPicker } from "@/components/sales/product-picker";
 import { selectSaleProduct } from "@/lib/sales";
 import { SaleFields, SaleSummary, isDiscountValid, toSaleInput, type SaleInfoValues } from "./sale-fields";
@@ -25,6 +26,8 @@ export function EditSaleDialog({ order, initiallyOpen = false }: { order: Order;
       <DialogHeader><DialogTitle>Editar venda</DialogTitle></DialogHeader>
       {open && <Suspense fallback={<p className="text-muted-foreground">Carregando...</p>}>
         <EditSaleForm key={order.updated_at} order={order} onClose={() => setOpen(false)} />
+        {/* Fora do formulário: parcelas e recebimentos são gravados na hora, pelos próprios botões. */}
+        <OrderPaymentsCard orderId={order.id} total={Number(order.total ?? 0)} method={order.payment_method ?? null} />
       </Suspense>}
     </DialogContent>
   </Dialog>;

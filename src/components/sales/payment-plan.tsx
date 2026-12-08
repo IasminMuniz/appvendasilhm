@@ -345,6 +345,9 @@ export function OrderPaymentsCard({
                       </button>
                       <span className="flex items-center gap-2">
                         {formatCurrency(Number(p.amount))}
+                        <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>
+                          Mudar data ou valor
+                        </Button>
                         {p.status === "Pago" ? (
                           <>
                             <Badge>Recebido</Badge>
