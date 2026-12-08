@@ -39,6 +39,7 @@ async function loadReceipt(supabase: any, receiptId: string): Promise<ReceiptDat
     status: "",
     customer: { name: r.customer_name ?? "", phone: "", cpf: "" },
     items: [],
+    discount: 0,
     total: Number(r.total ?? 0),
     paymentMethod: "",
     deliveryMethod: "",
@@ -50,7 +51,7 @@ async function loadReceipt(supabase: any, receiptId: string): Promise<ReceiptDat
   const { data: o } = await supabase
     .from("orders")
     .select(
-      "id, status, total, created_at, order_number, payment_method, delivery_method, delivery_place, delivery_date, customers(name, phone, document), order_items(quantity, total, created_at, products(name, product_type, size, condition))",
+      "id, status, total, discount_amount, created_at, order_number, payment_method, delivery_method, delivery_place, delivery_date, customers(name, phone, document), order_items(quantity, total, created_at, products(name, product_type, size, condition))",
     )
     .eq("id", r.order_id)
     .maybeSingle();
@@ -77,6 +78,7 @@ async function loadReceipt(supabase: any, receiptId: string): Promise<ReceiptDat
       quantity: Number(i.quantity ?? 0),
       total: Number(i.total ?? 0),
     })),
+    discount: Number(o.discount_amount ?? 0),
     total: Number(o.total ?? 0),
     paymentMethod: o.payment_method ?? "",
     deliveryMethod: o.delivery_method ?? "",

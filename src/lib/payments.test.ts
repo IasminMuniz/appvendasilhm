@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonthsIso, buildInstallments, paymentSummary } from "./payments";
+import { addMonthsIso, buildInstallments, paymentSummary, rebalanceInstallments } from "./payments";
 
 describe("buildInstallments", () => {
   it("à vista e recebido", () => {
@@ -52,5 +52,25 @@ describe("buildInstallments", () => {
       overdue: 1,
       nextDue: "2026-11-10",
     });
+  });
+});
+
+describe("parcelas quando o valor da venda muda (desconto)", () => {
+  const rows = [
+    { id: "a", number: 1, amount: 50, status: "Pago" },
+    { id: "b", number: 2, amount: 50, status: "Pendente" },
+    { id: "c", number: 3, amount: 50, status: "Pendente" },
+  ];
+  it("só as parcelas não pagas mudam e passam a somar o novo valor", () => {
+    expect(rebalanceInstallments(rows, 120)).toEqual([
+      { id: "b", amount: 35 },
+      { id: "c", amount: 35 },
+    ]);
+  });
+  it("todas pagas: não permite mudar o valor", () => {
+    expect(() => rebalanceInstallments([{ id: "a", number: 1, amount: 100, status: "Pago" }], 90)).toThrow(/já foram pagas/);
+  });
+  it("venda antiga sem parcelas não bloqueia", () => {
+    expect(rebalanceInstallments([], 90)).toEqual([]);
   });
 });

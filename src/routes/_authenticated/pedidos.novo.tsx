@@ -28,8 +28,10 @@ import {
   SaleFields,
   SaleSummary,
   emptySaleInfo,
+  isDiscountValid,
   toSaleInput,
 } from "@/components/sales/sale-fields";
+import { clampDiscount } from "@/lib/sales";
 
 const customersQueryOptions = () =>
   queryOptions({
@@ -93,7 +95,15 @@ function NewOrderPage() {
       setCustomerId(d.customerId ?? "");
       setNotes(d.notes ?? "");
       if (d.items?.length) setItems(d.items);
-      if (d.sale) setSale({ ...emptySaleInfo, ...d.sale });
+      if (d.sale)
+        setSale({
+          channel: d.sale.channel ?? "",
+          payment_method: d.sale.payment_method ?? "",
+          delivery_method: d.sale.delivery_method ?? "",
+          delivery_place: d.sale.delivery_place ?? "",
+          delivery_date: d.sale.delivery_date ?? "",
+          discount: d.sale.discount ?? "",
+        });
       if (d.payPlan) setPayPlan(d.payPlan);
     },
     isEmpty: (d) => !d.customerId && !d.notes && d.items.every((i) => !i.product_id),
@@ -133,6 +143,8 @@ function NewOrderPage() {
   };
 
   const total = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+  const discount = clampDiscount(total, Number(sale.discount || 0));
+  const finalTotal = Math.round((total - discount) * 100) / 100;
   const productCost = items.reduce((sum, item) => {
     const p = products.find((x) => x.id === item.product_id);
     return sum + Number(p?.cost ?? 0) * item.quantity;
@@ -163,12 +175,17 @@ function NewOrderPage() {
       setError("Adicione pelo menos um item válido.");
       return;
     }
+    const gross = validItems.reduce((s, i) => s + i.quantity * i.unit_price, 0);
+    if (!isDiscountValid(sale, gross)) {
+      setError("O desconto não pode ser negativo nem maior que o valor da venda.");
+      return;
+    }
     mutation.mutate({
       data: {
         customer_id: customerId,
         notes,
         items: validItems,
-        ...toSaleInput(sale),
+        ...toSaleInput(sale, gross),
         ...toPaymentPlanInput(payPlan),
       },
     });
@@ -272,12 +289,12 @@ function NewOrderPage() {
               </Button>
             </div>
 
-            <SaleFields value={sale} onChange={setSale} />
+            <SaleFields value={sale} onChange={setSale} gross={total} />
 
             <PaymentPlanFields
               value={payPlan}
               onChange={setPayPlan}
-              total={total}
+              total={finalTotal}
               method={sale.payment_method}
             />
 
@@ -287,24 +304,15 @@ function NewOrderPage() {
             </div>
 
             <div className="flex items-center justify-between border-t pt-4">
-              <span className="text-lg font-semibold">Total</span>
-              <span className="text-2xl font-bold">R$ {total.toFixed(2)}</span>
+              <span className="text-lg font-semibold">Total a cobrar</span>
+              <span className="text-2xl font-bold">R$ {finalTotal.toFixed(2)}</span>
             </div>
 
             <SaleSummary
               items={items.filter((i) => i.product_id)}
               channel={sale.channel}
-              otherCosts={Number(sale.other_costs || 0)}
+              discount={discount}
               productCost={productCost}
-              packagingCost={
-                sale.include_packaging
-                  ? Number(sale.packaging_value || 0) /
-                    Math.max(
-                      1,
-                      items.reduce((t, i) => t + Number(i.quantity || 0), 0),
-                    )
-                  : 0
-              }
             />
 
             {error && <p className="text-sm text-destructive">{error}</p>}

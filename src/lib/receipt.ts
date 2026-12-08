@@ -43,6 +43,9 @@ export interface ReceiptData {
   status: string;
   customer: { name: string; phone: string; cpf: string };
   items: ReceiptItem[];
+  /** Desconto da venda em R$ (0 = sem desconto). */
+  discount: number;
+  /** Valor final pago pelo cliente (já com desconto). */
   total: number;
   paymentMethod: string;
   deliveryMethod: string;
@@ -55,6 +58,20 @@ export const receiptCode = (n: number) => String(n).padStart(6, "0");
 export const conditionLabel = (c?: string | null) => (c === "seminovo" ? "Seminovo" : "Novo");
 export const money = (n: number) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
+
+export const hasDiscount = (d: Pick<ReceiptData, "discount">) => Number(d.discount) > 0;
+/** Soma dos itens a preço de tabela (antes do desconto). */
+export const receiptSubtotal = (d: Pick<ReceiptData, "total" | "discount">) =>
+  Math.round((Number(d.total) + Number(d.discount || 0)) * 100) / 100;
+/** Linhas de valor do recibo: sem desconto, só o total; com desconto, subtotal, desconto e total pago. */
+export const receiptTotals = (d: Pick<ReceiptData, "total" | "discount">): [string, string][] =>
+  hasDiscount(d)
+    ? [
+        ["Subtotal", money(receiptSubtotal(d))],
+        ["Desconto", `- ${money(d.discount)}`],
+        ["Total pago", money(d.total)],
+      ]
+    : [["Total", money(d.total)]];
 
 export const isCancelled = (d: Pick<ReceiptData, "status">) => d.status === "cancelado";
 export const isMetroDelivery = (d: Pick<ReceiptData, "deliveryMethod">) =>
@@ -83,7 +100,7 @@ export function receiptText(d: ReceiptData, s: ReceiptSettings): string {
     "Itens:",
     ...d.items.map((i) => `- ${i.quantity}x ${i.name} (${itemDetails(i)}): ${money(i.total)}`),
     "",
-    `Total: ${money(d.total)}`,
+    ...receiptTotals(d).map(([l, v]) => `${l}: ${v}`),
     `Pagamento: ${d.paymentMethod || "-"}`,
   ];
   if (isMetroDelivery(d) && (d.deliveryPlace || d.deliveryDate)) {

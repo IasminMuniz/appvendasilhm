@@ -6,6 +6,7 @@ import { type ModelLike, createVariations, refreshAverageCost } from "@/lib/cata
 import { recountStock } from "@/lib/stock.server";
 import { recalcOrders, recalcSalesForProducts, saleDeductionsOf } from "@/lib/order-recalc";
 import { effectivePackaging, profitOf } from "@/lib/sales";
+import { purchaseInterestTotal, purchasePayable } from "@/lib/purchases";
 import { splitSales } from "@/lib/cash";
 import { fetchCashPlan } from "@/lib/store.functions";
 
@@ -95,6 +96,8 @@ const purchaseSchema = z.object({
   status: z.enum(PURCHASE_STATUSES).default("Pedido"),
   payment_method: z.string().max(60).optional().or(z.literal("")),
   freight: z.coerce.number().min(0).default(0),
+  /** Valor a pagar (ex.: cartão com juros). Nulo = igual ao valor real. */
+  amount_to_pay: z.number().min(0).max(1000000).nullable().optional(),
   notes: z.string().max(1000).optional().or(z.literal("")),
   items: z.array(purchaseItemSchema).min(1, "Adicione pelo menos um item"),
 });
@@ -185,7 +188,12 @@ export const savePurchase = createServerFn({ method: "POST" })
       payment_method: r.payment_method || null,
       freight: r.freight,
       notes: r.notes || null,
+      // Valor real: forma o custo médio. O valor a pagar (com juros) só vale para o Caixa.
       amount,
+      amount_to_pay:
+        r.amount_to_pay == null || Math.round(r.amount_to_pay * 100) === Math.round(amount * 100)
+          ? null
+          : r.amount_to_pay,
     };
 
     let purchaseId = id;
@@ -562,6 +570,8 @@ export const getStoreDashboard = createServerFn({ method: "GET" })
         .filter((r) => r.status !== "Cancelado")
         .reduce((s, r) => s + Number(r.amount ?? 0), 0);
     const expenses = expRes.data ?? [];
+    // Juros de compras do mês: pesam nas despesas do mês (não nas fixas nem no investido).
+    const purchaseInterestMonth = purchaseInterestTotal(purchMonth.data ?? []);
     return {
       revenue,
       profit,
@@ -578,7 +588,8 @@ export const getStoreDashboard = createServerFn({ method: "GET" })
         ) / 100,
       purchasesMonth: sum(purchMonth.data),
       purchasesTotal: sum(purchAll.data),
-      expensesMonth: sum(expenses),
+      expensesMonth: Math.round((sum(expenses) + purchaseInterestMonth) * 100) / 100,
+      purchaseInterestMonth,
       fixedExpenses: sum(expenses.filter((e) => e.is_fixed)),
       returns: {
         trocas: returnsRows.filter((r) => r.return_type === "troca").length,
@@ -715,7 +726,7 @@ export const getCashFlow = createServerFn({ method: "GET" })
     // Desde o início: o que entrou das vendas e tudo que saiu.
     const totalIn = sumBy(inflows, (f) => f.amount);
     const totalOut =
-      sumBy(purchases, (p) => n(p.amount)) +
+      sumBy(purchases, (p) => purchasePayable(p)) +
       sumBy(paidExpenses, (e) => n(e.amount)) +
       sumBy(sales, (s) => s.other_costs);
     // Resultado acumulado: o que entrou das vendas − tudo que você gastou (sem precisar de aporte).
@@ -731,7 +742,8 @@ export const getCashFlow = createServerFn({ method: "GET" })
         inflows.filter((f) => inPeriod(f.date)),
         (f) => f.amount,
       ),
-      purchases: sumBy(pPurchases, (p) => n(p.amount)),
+      // Saída do Caixa: valor a pagar da compra (com juros, se houver).
+      purchases: sumBy(pPurchases, (p) => purchasePayable(p)),
       expenses: sumBy(pExpenses, (e) => n(e.amount)),
       saleCosts: sumBy(pSales, (s) => s.other_costs),
     };
@@ -748,7 +760,7 @@ export const getCashFlow = createServerFn({ method: "GET" })
     const rebuyPurchases = firstSale
       ? sumBy(
           purchases.filter((p) => p.purchase_date >= firstSale),
-          (p) => n(p.amount),
+          (p) => purchasePayable(p),
         )
       : 0;
     const availableToBuy =

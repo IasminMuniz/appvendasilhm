@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { purchaseInterest, purchasePayable } from "@/lib/purchases";
 import {
   PURCHASE_STATUSES,
   deletePurchase,
@@ -92,6 +93,8 @@ type Form = {
   status: (typeof PURCHASE_STATUSES)[number];
   payment_method: string;
   freight: string;
+  /** Valor a pagar (ex.: cartão com juros). Em branco = valor real. */
+  amount_to_pay?: string;
   notes: string;
   items: ItemForm[];
 };
@@ -120,9 +123,19 @@ const empty = (): Form => ({
   status: "Pedido",
   payment_method: "Pix",
   freight: "0",
+  amount_to_pay: "",
   notes: "",
   items: [emptyItem()],
 });
+
+const pct2 = (n: number) =>
+  n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** "Juros R$ 30,00 (10,00%)" ou "Desconto na compra R$ ..." para a lista; vazio sem diferença. */
+const interestLabel = (p: { amount: number | null; amount_to_pay?: number | null }) => {
+  const i = purchaseInterest(p);
+  if (i.kind === "nenhum") return "";
+  return `${i.kind === "juros" ? "Juros" : "Desconto na compra"} ${formatCurrency(Math.abs(i.interest))} (${pct2(Math.abs(i.percent))}%)`;
+};
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive"> = {
   Recebido: "default",
@@ -210,6 +223,7 @@ function PurchasesPage() {
         : "Pedido",
       payment_method: p.payment_method ?? "",
       freight: String(p.freight ?? 0),
+      amount_to_pay: p.amount_to_pay != null ? String(p.amount_to_pay) : "",
       notes: p.notes ?? "",
       items: p.purchase_items.length
         ? p.purchase_items.map((i) => ({
@@ -229,8 +243,10 @@ function PurchasesPage() {
     setForm({ ...form, items: form.items.map((it, i) => (i === idx ? { ...it, ...patch } : it)) });
 
   const formTotal = form
-    ? form.items.reduce((s, i) => s + itemTotal(i), 0) + Number(form.freight || 0)
+    ? Math.round((form.items.reduce((s, i) => s + itemTotal(i), 0) + Number(form.freight || 0)) * 100) / 100
     : 0;
+  // Juros (ou desconto) da compra, calculado enquanto o valor a pagar é digitado.
+  const formInterest = purchaseInterest({ amount: formTotal, amount_to_pay: form?.amount_to_pay ?? "" });
 
   return (
     <div className="space-y-6">
@@ -289,6 +305,7 @@ function PurchasesPage() {
                         `Compra: ${formatDate(p.purchase_date)}`,
                         p.payment_method,
                         Number(p.freight ?? 0) > 0 && `Frete ${formatCurrency(Number(p.freight))}`,
+                        interestLabel(p),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -350,7 +367,16 @@ function PurchasesPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold">{formatCurrency(Number(p.amount))}</span>
+                    <span className="text-right">
+                      <span className="block font-semibold">
+                        {formatCurrency(purchasePayable(p))}
+                      </span>
+                      {purchaseInterest(p).kind !== "nenhum" && (
+                        <span className="block text-xs text-muted-foreground">
+                          valor real {formatCurrency(Number(p.amount))}
+                        </span>
+                      )}
+                    </span>
                     <Button
                       size="icon"
                       variant="ghost"
@@ -407,6 +433,7 @@ function PurchasesPage() {
                     status: form.status,
                     payment_method: form.payment_method,
                     freight: Number(form.freight || 0),
+                    amount_to_pay: (form.amount_to_pay ?? "").trim() === "" ? null : formInterest.payable,
                     notes: form.notes,
                     items: form.items
                       .filter(
@@ -639,9 +666,38 @@ function PurchasesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Total da compra</Label>
-                  <p className="flex h-9 items-center text-lg font-semibold">
+                  <Label>Valor real da compra</Label>
+                  <p className="flex h-9 items-center text-lg font-semibold" data-testid="purchase-real">
                     {formatCurrency(formTotal)}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="to_pay">Valor a pagar (R$)</Label>
+                  <Input
+                    id="to_pay"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder={`Igual ao valor real (${formatCurrency(formTotal)})`}
+                    value={form.amount_to_pay ?? ""}
+                    onChange={(e) => setForm({ ...form, amount_to_pay: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Ex.: valor no cartão com juros. Em branco, é igual ao valor real. O custo das
+                    peças usa sempre o valor real.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    {formInterest.kind === "desconto" ? "Desconto na compra" : "Juros da compra"}
+                  </Label>
+                  <p
+                    className={`flex h-9 items-center text-lg font-semibold ${formInterest.kind === "juros" ? "text-destructive" : ""}`}
+                    data-testid="purchase-interest"
+                  >
+                    {formatCurrency(Math.abs(formInterest.interest))} (
+                    {pct2(Math.abs(formInterest.percent))}%)
                   </p>
                 </div>
               </div>

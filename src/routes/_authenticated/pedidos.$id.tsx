@@ -31,7 +31,13 @@ import {
   updateOrderSaleInfo,
   updateOrderStatus,
 } from "@/lib/orders.functions";
-import { SaleFields, type SaleInfoValues, SaleSummary, toSaleInput } from "@/components/sales/sale-fields";
+import {
+  SaleFields,
+  type SaleInfoValues,
+  SaleSummary,
+  isDiscountValid,
+  toSaleInput,
+} from "@/components/sales/sale-fields";
 import { OrderPaymentsCard } from "@/components/sales/payment-plan";
 import { OrderReturnCard } from "@/components/sales/return-card";
 import { returnTypeLabel } from "@/lib/returns";
@@ -76,7 +82,8 @@ function OrderDetailPage() {
     unit_price: Number(i.unit_price ?? 0),
     quantity: Number(i.quantity ?? 0),
   }));
-  const pieces = saleItems.reduce((s, i) => s + i.quantity, 0);
+  const gross = Math.round(saleItems.reduce((s, i) => s + i.unit_price * i.quantity, 0) * 100) / 100;
+  const savedDiscount = Number(order.discount_amount ?? 0);
 
   const mutation = useMutation({
     mutationFn: updateOrderStatus,
@@ -96,17 +103,16 @@ function OrderDetailPage() {
     delivery_method: order.delivery_method ?? "",
     delivery_place: order.delivery_place ?? "",
     delivery_date: order.delivery_date ?? "",
-    other_costs: String(order.other_costs ?? 0),
-    other_cost_type: order.other_cost_type ?? "",
-    include_packaging: Number(order.packaging_cost ?? 0) > 0,
-    packaging_value: Number(order.packaging_cost ?? 0) > 0 ? String(order.packaging_cost) : "",
+    discount: Number(order.discount_amount ?? 0) > 0 ? String(order.discount_amount) : "",
   });
   const saveSale = useMutation({
     mutationFn: updateOrderSaleInfo,
     onSuccess: () => {
       toast.success("Dados da venda atualizados");
       queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["order", id] });
+      queryClient.invalidateQueries({ queryKey: ["order-payments", id] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["receipts"] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -218,8 +224,22 @@ function OrderDetailPage() {
               </div>
             ))}
           </div>
+          {savedDiscount > 0 && (
+            <div className="mt-4 space-y-1 border-t pt-4 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Valor da venda (tabela)</span>
+                <span>{formatCurrency(gross)}</span>
+              </div>
+              <div className="flex items-center justify-between text-destructive">
+                <span>Desconto</span>
+                <span>{formatCurrency(-savedDiscount)}</span>
+              </div>
+            </div>
+          )}
           <div className="mt-4 flex items-center justify-between border-t pt-4">
-            <span className="text-lg font-semibold">Total</span>
+            <span className="text-lg font-semibold">
+              {savedDiscount > 0 ? "Valor final cobrado" : "Total"}
+            </span>
             <span className="text-2xl font-bold">{formatCurrency(Number(order.total ?? 0))}</span>
           </div>
         </CardContent>
@@ -230,19 +250,18 @@ function OrderDetailPage() {
           <CardTitle>Canal, pagamento e lucro</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <SaleFields value={sale} onChange={setSale} />
+          <SaleFields value={sale} onChange={setSale} gross={gross} />
           <SaleSummary
             items={saleItems}
             channel={sale.channel}
-            otherCosts={Number(sale.other_costs || 0)}
+            discount={Number(sale.discount || 0)}
             productCost={Number(order.product_cost ?? 0)}
-            packagingCost={
-              sale.include_packaging ? Number(sale.packaging_value || 0) / Math.max(1, pieces) : 0
-            }
+            legacyOtherCosts={Number(order.other_costs ?? 0)}
+            legacyPackaging={Number(order.packaging_cost ?? 0)}
           />
           <Button
-            disabled={saveSale.isPending}
-            onClick={() => saveSale.mutate({ data: { id: order.id, ...toSaleInput(sale) } })}
+            disabled={saveSale.isPending || !isDiscountValid(sale, gross)}
+            onClick={() => saveSale.mutate({ data: { id: order.id, ...toSaleInput(sale, gross) } })}
           >
             {saveSale.isPending ? "Salvando..." : "Salvar dados da venda"}
           </Button>

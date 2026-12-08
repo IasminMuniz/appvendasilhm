@@ -6,6 +6,7 @@ import { fetchCashPlan, fetchPackagingCost } from "@/lib/store.functions";
 import { effectivePackaging, profitOf, saleCode } from "@/lib/sales";
 import { saleDeductionsOf } from "@/lib/order-recalc";
 import { insertOrderPayments, paymentPlanSchema } from "@/lib/payments.functions";
+import { rebalanceInstallments } from "@/lib/payments";
 
 type LiveOrder = {
   total: number | null;
@@ -67,28 +68,36 @@ const saleInfoSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .or(z.literal("")),
-  other_costs: z.coerce.number().min(0).default(0),
-  other_cost_type: z.string().max(80).optional().or(z.literal("")),
-  include_packaging: z.boolean().default(false),
-  /** Valor total da embalagem nesta venda (R$). */
-  packaging_value: z.coerce.number().min(0).max(10000).default(0),
+  /** Desconto em R$ sobre a soma dos itens. */
+  discount_amount: z.coerce.number().min(0, "O desconto não pode ser negativo").default(0),
 });
 
 type SaleInfo = z.infer<typeof saleInfoSchema>;
 
+const grossOf = (items: SaleItem[]) =>
+  Math.round(items.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0) * 100) / 100;
+
+/**
+ * Colunas calculadas da venda. `total` é o valor final cobrado (tabela − desconto).
+ * Outros custos e embalagem não são mais lançados na venda: `legacy` traz o que
+ * uma venda antiga já tinha gravado, só para continuar entrando no lucro dela.
+ */
 function saleColumns(
   info: SaleInfo,
   items: SaleItem[],
   productCost: number,
-  packagingPerPiece: number,
+  legacy: { otherCosts: number; packaging: number },
   ded: { reservePct: number; taxPerSale: number },
 ) {
+  if (info.discount_amount > grossOf(items))
+    throw new Error("O desconto não pode ser maior que o valor da venda.");
   const r = calcSale({
     items,
     channel: info.channel,
-    otherCosts: info.other_costs,
+    discount: info.discount_amount,
+    otherCosts: legacy.otherCosts,
     productCost,
-    packagingCost: packagingPerPiece,
+    packagingTotal: legacy.packaging,
     ...ded,
   });
   return {
@@ -97,12 +106,10 @@ function saleColumns(
     delivery_method: info.delivery_method || null,
     delivery_place: info.delivery_place || null,
     delivery_date: info.delivery_date || null,
-    other_costs: info.other_costs,
-    other_cost_type: info.other_cost_type || null,
+    discount_amount: r.discount,
+    total: r.price,
     channel_fee: r.channelFee,
     product_cost: productCost,
-    packaging_cost: r.packaging,
-    uses_packaging: !!info.include_packaging,
     profit: r.profit,
     margin_percent: r.margin,
   };
@@ -233,31 +240,24 @@ export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((data) => createOrderSchema.parse(data))
   .handler(async ({ data, context }) => {
-    const total = data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
     const productCost = await productCostOf(context.supabase, data.items);
-    const createPieces = data.items.reduce((t, i) => t + i.quantity, 0) || 1;
-    const packagingPerPiece = data.include_packaging ? data.packaging_value / createPieces : 0;
+    const cols = saleColumns(
+      data,
+      data.items,
+      productCost,
+      { otherCosts: 0, packaging: 0 },
+      await saleDeductionsOf(context.supabase),
+    );
+    const total = cols.total;
 
     const insertRow = {
       customer_id: data.customer_id,
       seller_id: context.userId,
       notes: data.notes || null,
       status: "novo" as const,
-      total,
-      ...saleColumns(
-        data,
-        data.items,
-        productCost,
-        packagingPerPiece,
-        await saleDeductionsOf(context.supabase),
-      ),
+      ...cols,
     };
-    let res = await context.supabase.from("orders").insert(insertRow).select().single();
-    if (res.error && /uses_packaging/.test(res.error.message)) {
-      // Banco ainda sem a coluna (migration pendente): grava sem ela.
-      const { uses_packaging: _ignored, ...rest } = insertRow;
-      res = await context.supabase.from("orders").insert(rest).select().single();
-    }
+    const res = await context.supabase.from("orders").insert(insertRow).select().single();
     const { data: order, error: orderError } = res;
 
     if (orderError) throw new Error(orderError.message);
@@ -390,7 +390,10 @@ export const deleteOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Atualiza canal, pagamento, entrega e outros custos, recalculando taxa, lucro e margem. */
+/**
+ * Atualiza canal, pagamento, entrega e desconto, recalculando valor final, taxa, lucro e margem.
+ * Outros custos e embalagem gravados em vendas antigas são preservados.
+ */
 export const updateOrderSaleInfo = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((data) => saleInfoSchema.extend({ id: z.string().uuid() }).parse(data))
@@ -406,24 +409,36 @@ export const updateOrderSaleInfo = createServerFn({ method: "POST" })
       quantity: Number(i.quantity ?? 0),
     }));
     const productCost = await productCostOf(context.supabase, order.order_items ?? []);
-    // Mantém a embalagem registrada na venda (histórico); sem registro, usa a configuração atual.
-    const pieces = items.reduce((s, i) => s + i.quantity, 0);
-    const stored = effectivePackaging(order);
-    void stored;
-    const packagingPerPiece = !data.include_packaging ? 0 : data.packaging_value / (pieces || 1);
     const cols = saleColumns(
       data,
       items,
       productCost,
-      packagingPerPiece,
+      { otherCosts: Number(order.other_costs ?? 0), packaging: effectivePackaging(order) },
       await saleDeductionsOf(context.supabase),
     );
-    let { error } = await context.supabase.from("orders").update(cols).eq("id", data.id);
-    if (error && /uses_packaging/.test(error.message)) {
-      const { uses_packaging: _ignored, ...rest } = cols;
-      ({ error } = await context.supabase.from("orders").update(rest).eq("id", data.id));
+
+    // O valor cobrado mudou (desconto): as parcelas ainda não pagas acompanham o novo valor.
+    let changes: { id: string; amount: number }[] = [];
+    if (Math.round(cols.total * 100) !== Math.round(Number(order.total ?? 0) * 100)) {
+      const { data: payments } = await context.supabase
+        .from("order_payments")
+        .select("id, number, amount, status")
+        .eq("order_id", data.id);
+      changes = rebalanceInstallments(
+        (payments ?? []).map((p) => ({ ...p, amount: Number(p.amount ?? 0) })),
+        cols.total,
+      );
     }
+
+    const { error } = await context.supabase.from("orders").update(cols).eq("id", data.id);
     if (error) throw new Error(error.message);
+    for (const c of changes) {
+      const { error: payError } = await context.supabase
+        .from("order_payments")
+        .update({ amount: c.amount })
+        .eq("id", c.id);
+      if (payError) throw new Error(payError.message);
+    }
     return { ok: true };
   });
 

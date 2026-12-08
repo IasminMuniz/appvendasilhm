@@ -196,8 +196,14 @@ function FretePage() {
           quem_paga,
         },
       }),
-    onSuccess: () => {
-      toast.success("Frete lançado na venda");
+    onSuccess: (r) => {
+      toast.success(
+        r.expense === "create" || r.expense === "replace"
+          ? "Frete anotado na venda e lançado em Despesas"
+          : "Frete anotado na venda",
+      );
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["store-dashboard"] });
       const quote = escolhido;
       setEscolhido(null);
       queryClient.invalidateQueries({ queryKey: ["order", pedidoId] });
@@ -446,8 +452,9 @@ function FretePage() {
               venda e não muda o lucro (o valor só passa por você).
             </p>
             <p>
-              <strong className="text-foreground">Por minha conta:</strong> o frete entra em Outros
-              custos e é descontado do lucro (frete grátis).
+              <strong className="text-foreground">Por minha conta:</strong> o frete vira uma despesa
+              em Despesas (categoria Frete/entrega), paga pelo Caixa. Nada é lançado como custo na
+              venda.
             </p>
           </div>
           {escolhido?.service_id && (

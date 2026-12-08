@@ -69,3 +69,32 @@ export function paymentSummary(
     nextDue: open.map((p) => p.due_date).sort()[0] ?? null,
   };
 }
+
+/**
+ * A venda mudou de valor (ex.: desconto): as parcelas ainda não pagas passam a somar
+ * o novo valor final menos o que já foi recebido. Parcelas pagas nunca mudam.
+ * Devolve só as parcelas alteradas; lança erro se não houver como ajustar.
+ */
+export function rebalanceInstallments(
+  rows: { id: string; number: number; amount: number; status: string }[],
+  newTotal: number,
+): { id: string; amount: number }[] {
+  if (rows.length === 0) return [];
+  const cents = (n: number) => Math.round(Number(n) * 100);
+  const paid = rows.filter((r) => r.status === "Pago").reduce((s, r) => s + cents(r.amount), 0);
+  const open = rows.filter((r) => r.status !== "Pago").sort((a, b) => a.number - b.number);
+  const target = cents(newTotal) - paid;
+  if (open.length === 0) {
+    if (target === 0) return [];
+    throw new Error(
+      "Todas as parcelas desta venda já foram pagas, então o desconto não pode ser alterado.",
+    );
+  }
+  if (target < 0)
+    throw new Error("O valor já recebido desta venda é maior que o novo valor final.");
+  const base = Math.floor(target / open.length);
+  const rest = target - base * open.length;
+  return open
+    .map((r, i) => ({ id: r.id, amount: (base + (i === 0 ? rest : 0)) / 100 }))
+    .filter((r, i) => cents(open[i]!.amount) !== cents(r.amount));
+}

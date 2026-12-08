@@ -52,3 +52,11 @@
 - [x] Lista por modelo com filtros, cadastro com vários tamanhos, tela do modelo com "Adicionar cor" e custo por fornecedor.
 - [x] Compras com "+ Novo fornecedor", SKU novo sem fornecedor e custo médio ponderado.
 - [ ] Conferir no app uma venda de variação nova e o recibo dela (aguarda a primeira venda real, para não gastar numeração).
+
+# Desconto na venda, compras com juros e frete em Despesas
+
+- [x] Venda: remover Outros custos, Tipo de custo e Embalagem das telas (dados antigos preservados) e adicionar Desconto (R$) com % equivalente, valor final e aviso "Venda abaixo do custo".
+- [x] Recibo com Subtotal, Desconto e Total pago; exportação de vendas com a coluna Desconto.
+- [x] Compras: Valor real, Valor a pagar e juros; Caixa pelo valor a pagar; "Juros de compras" em Despesas e somado às despesas do mês no Dashboard.
+- [x] Cotar Frete: frete por conta da loja vira despesa (Frete/entrega) e não entra mais na venda.
+- [ ] Conferir no app, na primeira venda real com desconto, o salvamento, as parcelas e o recibo (não foi criada venda de teste para não gastar a numeração).

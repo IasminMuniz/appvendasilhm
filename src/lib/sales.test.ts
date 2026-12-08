@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcSale, channelFee, normalizePackagingItems, shopeeFee } from "./sales";
+import { calcSale, channelFee, clampDiscount, discountPercent, normalizePackagingItems, shopeeFee } from "./sales";
 
 describe("shopeeFee", () => {
   it("abaixo de 80: 20% + 4,50", () => expect(shopeeFee(50)).toBe(14.5));
@@ -68,5 +68,58 @@ describe("normalizePackagingItems", () => {
     expect(r.map((i) => i.id)).toEqual(["sacola_transparente", "sacola_rosa", "sacola_postagem"]);
     expect(r.find((i) => i.id === "sacola_rosa")?.price).toBe(0.5);
     expect(normalizePackagingItems(null).every((i) => i.price === 0)).toBe(true);
+  });
+});
+
+describe("desconto da venda", () => {
+  it("% equivalente = desconto ÷ valor da venda, com 2 casas", () => {
+    expect(discountPercent(129.9, 10)).toBe(7.7);
+    expect(discountPercent(150, 50)).toBe(33.33);
+    expect(discountPercent(0, 10)).toBe(0);
+  });
+  it("não fica negativo nem maior que o valor da venda", () => {
+    expect(clampDiscount(100, -5)).toBe(0);
+    expect(clampDiscount(100, 150)).toBe(100);
+    const r = calcSale({ items: [{ unit_price: 100, quantity: 1 }], discount: 150, otherCosts: 0, productCost: 0, packagingCost: 0 });
+    expect(r.price).toBe(0);
+  });
+  it("outros fins, DAS, lucro e margem usam o valor final", () => {
+    const r = calcSale({
+      items: [{ unit_price: 100, quantity: 2 }],
+      channel: "Instagram",
+      discount: 20,
+      otherCosts: 0,
+      productCost: 80,
+      packagingCost: 0,
+      reservePct: 10,
+      taxPerSale: 5,
+    });
+    expect(r.gross).toBe(200);
+    expect(r.discount).toBe(20);
+    expect(r.price).toBe(180);
+    expect(r.reserve).toBe(18);
+    expect(r.profit).toBe(77); // 180 − 80 − 5 − 18
+    expect(r.margin).toBe(42.78); // 77 ÷ 180
+    expect(r.belowCost).toBe(false);
+  });
+  it("taxa da Shopee usa o preço de cada peça já com desconto", () => {
+    // 1 peça de 100 com 30 de desconto = 70: faixa abaixo de 80 → 20% + 4,50 = 18,50
+    const r = calcSale({ items: [{ unit_price: 100, quantity: 1 }], channel: "Shopee", discount: 30, otherCosts: 0, productCost: 0, packagingCost: 0 });
+    expect(r.channelFee).toBe(18.5);
+  });
+  it("avisa venda abaixo do custo quando o valor final é menor que o custo", () => {
+    const r = calcSale({ items: [{ unit_price: 100, quantity: 1 }], discount: 40, otherCosts: 0, productCost: 75, packagingCost: 0 });
+    expect(r.price).toBe(60);
+    expect(r.belowCost).toBe(true);
+  });
+  it("sem desconto, a venda calcula como antes", () => {
+    const r = calcSale({ items: [{ unit_price: 129.9, quantity: 1 }], otherCosts: 0, productCost: 73, packagingCost: 0, reservePct: 10 });
+    expect(r.price).toBe(129.9);
+    expect(r.profit).toBe(43.91);
+  });
+  it("venda antiga continua descontando outros custos e embalagem gravados", () => {
+    const r = calcSale({ items: [{ unit_price: 100, quantity: 2 }], otherCosts: 10, productCost: 80, packagingTotal: 3 });
+    expect(r.packaging).toBe(3);
+    expect(r.profit).toBe(107); // 200 − 10 − 80 − 3
   });
 });

@@ -437,6 +437,7 @@ export type Database = {
           expense_date: string
           id: string
           is_fixed: boolean
+          order_id: string | null
           paid_at: string | null
           payment_method: string | null
           purchase_date: string | null
@@ -454,6 +455,7 @@ export type Database = {
           expense_date?: string
           id?: string
           is_fixed?: boolean
+          order_id?: string | null
           paid_at?: string | null
           payment_method?: string | null
           purchase_date?: string | null
@@ -470,6 +472,7 @@ export type Database = {
           expense_date?: string
           id?: string
           is_fixed?: boolean
+          order_id?: string | null
           paid_at?: string | null
           payment_method?: string | null
           purchase_date?: string | null
@@ -958,6 +961,7 @@ export type Database = {
           delivery_date: string | null
           delivery_method: string | null
           delivery_place: string | null
+          discount_amount: number
           id: string
           margin_percent: number
           notes: string | null
@@ -988,6 +992,7 @@ export type Database = {
           delivery_date?: string | null
           delivery_method?: string | null
           delivery_place?: string | null
+          discount_amount?: number
           id?: string
           margin_percent?: number
           notes?: string | null
@@ -1017,6 +1022,7 @@ export type Database = {
           delivery_date?: string | null
           delivery_method?: string | null
           delivery_place?: string | null
+          discount_amount?: number
           id?: string
           margin_percent?: number
           notes?: string | null
@@ -1396,6 +1402,7 @@ export type Database = {
       purchases: {
         Row: {
           amount: number
+          amount_to_pay: number | null
           created_at: string
           created_by: string
           description: string
@@ -1413,6 +1420,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount?: number
+          amount_to_pay?: number | null
           created_at?: string
           created_by: string
           description: string
@@ -1429,6 +1437,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          amount_to_pay?: number | null
           created_at?: string
           created_by?: string
           description?: string

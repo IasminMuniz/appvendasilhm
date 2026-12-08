@@ -8,6 +8,7 @@ import {
   itemDetails,
   money,
   receiptCode,
+  receiptTotals,
 } from "@/lib/receipt";
 import { formatStoreDate, formatStoreDateTime } from "@/lib/store-dates";
 
@@ -99,9 +100,14 @@ export async function buildReceiptPdf(d: ReceiptData, s: ReceiptSettings): Promi
     draw(`+ ${d.items.length - 26} outros itens`, { size: 9, color: muted });
   }
 
-  y -= 22;
-  draw("TOTAL", { size: 11, f: bold, x: 380 });
-  draw(money(d.total), { size: 13, f: bold, alignRight: true });
+  y -= 6;
+  const totals = receiptTotals(d);
+  totals.forEach(([label, value], idx) => {
+    const last = idx === totals.length - 1;
+    y -= 16;
+    draw(label.toUpperCase(), { size: last ? 11 : 9, f: bold, x: 380, ...(last ? {} : { color: muted }) });
+    draw(value, { size: last ? 13 : 10, ...(last ? { f: bold } : {}), alignRight: true });
+  });
   y -= 16;
   draw(`Forma de pagamento: ${d.paymentMethod || "-"}`, { size: 10 });
 

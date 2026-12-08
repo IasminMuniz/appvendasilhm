@@ -84,7 +84,7 @@ function DashboardPage() {
         <Kpi label="Peças vendidas" value={String(data.pieces)} />
         <Kpi label="Peças em estoque" value={String(data.stock)} hint={`Valor em estoque (custo) ${formatCurrency(data.stockValue)}`} />
         <Kpi label="Investido em compras (mês)" value={formatCurrency(data.purchasesMonth)} hint={`Total geral ${formatCurrency(data.purchasesTotal)}`} />
-        <Kpi label="Despesas do mês" value={formatCurrency(data.expensesMonth)} hint={`Fixas ${formatCurrency(data.fixedExpenses)}`} />
+        <Kpi label="Despesas do mês" value={formatCurrency(data.expensesMonth)} hint={`Fixas ${formatCurrency(data.fixedExpenses)}${data.purchaseInterestMonth > 0 ? ` · Juros de compras ${formatCurrency(data.purchaseInterestMonth)}` : ""}`} />
       </div>
 
       <Card>

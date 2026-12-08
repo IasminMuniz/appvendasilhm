@@ -2,8 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { parseQuotes } from "@/lib/freight";
-import { effectivePackaging, profitOf } from "@/lib/sales";
-import { saleDeductionsOf } from "@/lib/order-recalc";
+import { saleCode } from "@/lib/sales";
+import { FREIGHT_EXPENSE_CATEGORY, freightExpenseAction } from "@/lib/purchases";
+import { storeToday } from "@/lib/store-dates";
 
 const KEY = "freight_settings";
 
@@ -179,26 +180,51 @@ export const usarFreteNaVenda = createServerFn({ method: "POST" })
       .single();
     if (readError || !order) throw new Error("Venda não encontrada.");
 
-    const FRETE = "Frete/entrega";
-    const prevCost = Number(order.other_costs ?? 0);
-    const prevIsFreight = order.other_cost_type === FRETE;
-    const round2 = (n: number) => Math.round(n * 100) / 100;
+    const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-    let otherCosts = prevCost;
-    let otherType: string | null = order.other_cost_type ?? null;
-    if (data.quem_paga === "loja") {
-      if (prevIsFreight || prevCost === 0) {
-        otherCosts = data.preco;
-        otherType = FRETE;
-      } else {
-        otherCosts = round2(prevCost + data.preco); // já havia outro custo: soma
-      }
-    } else if (prevIsFreight) {
-      otherCosts = 0; // frete que estava por conta da loja passou para a cliente
-      otherType = null;
+    // Frete pago pela loja vai só para Despesas: a venda (outros custos, lucro, margem) não muda.
+    const sb = context.supabase;
+    const { data: found } = await sb
+      .from("expenses")
+      .select("id, status")
+      .eq("order_id", data.order_id)
+      .eq("category", FREIGHT_EXPENSE_CATEGORY)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const existing = found?.[0] ?? null;
+    const action = freightExpenseAction(data.quem_paga, existing);
+    if (action === "blocked")
+      throw new Error(
+        "O frete desta venda já foi pago pela loja em Despesas. Se a cliente vai pagar, ajuste ou exclua essa despesa em Despesas primeiro.",
+      );
+    const code = order.order_number ? saleCode(order.order_number) : "";
+    const expense = {
+      description: `Frete da venda ${code} · ${data.transportadora} ${data.servico}`
+        .replace(/\s+/g, " ")
+        .trim(),
+      category: FREIGHT_EXPENSE_CATEGORY,
+      amount: data.preco,
+    };
+    if (action === "create") {
+      const today = storeToday();
+      const { error: expError } = await sb.from("expenses").insert({
+        ...expense,
+        expense_date: today,
+        purchase_date: today,
+        is_fixed: false,
+        status: "Pendente",
+        order_id: data.order_id,
+        created_by: context.userId,
+      });
+      if (expError) throw new Error(expError.message);
+    } else if (action === "replace" && existing) {
+      const { error: expError } = await sb.from("expenses").update(expense).eq("id", existing.id);
+      if (expError) throw new Error(expError.message);
+    } else if (action === "remove" && existing) {
+      const { error: expError } = await sb.from("expenses").delete().eq("id", existing.id);
+      if (expError) throw new Error(expError.message);
     }
 
-    const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const linha =
       `Frete: ${data.transportadora} ${data.servico} – ${fmt(data.preco)}` +
       (data.prazo_dias != null ? ` – ${data.prazo_dias} dia(s) úteis` : "") +
@@ -208,28 +234,12 @@ export const usarFreteNaVenda = createServerFn({ method: "POST" })
       .filter((l) => l.trim() && !l.startsWith("Frete: "));
     const notes = [linha, ...outras].join("\n");
 
-    const { profit, margin } = profitOf({
-      total: Number(order.total ?? 0),
-      channelFee: Number(order.channel_fee ?? 0),
-      otherCosts,
-      productCost: Number(order.product_cost ?? 0),
-      packaging: effectivePackaging(order),
-      ...(await saleDeductionsOf(context.supabase)),
-    });
-
-    const { error } = await context.supabase
+    const { error } = await sb
       .from("orders")
-      .update({
-        other_costs: otherCosts,
-        other_cost_type: otherType,
-        delivery_method: "Correios/plataforma de frete",
-        notes,
-        profit,
-        margin_percent: margin,
-      })
+      .update({ delivery_method: "Correios/plataforma de frete", notes })
       .eq("id", data.order_id);
     if (error) throw new Error(error.message);
-    return { ok: true };
+    return { ok: true, expense: action };
   });
 
 const digits = (s: string) => s.replace(/\D/g, "");

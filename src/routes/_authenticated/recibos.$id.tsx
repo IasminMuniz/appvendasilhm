@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RecordDates } from "@/components/record-dates";
 import { getReceipt, getReceiptPdf } from "@/lib/receipts.functions";
 import {
-  hasSeminovo, isCancelled, isMetroDelivery, itemDetails, money, receiptCode, receiptText,
+  hasSeminovo, isCancelled, isMetroDelivery, itemDetails, money, receiptCode, receiptText, receiptTotals,
 } from "@/lib/receipt";
 import { formatStoreDate, formatStoreDateTime } from "@/lib/store-dates";
 
@@ -43,7 +43,7 @@ function ReceiptPage() {
 
   // O PDF é preparado antes do clique, para o download funcionar também no celular.
   const pdf = useQuery({
-    queryKey: ["receipt-pdf", id, r.total, r.status, r.items.length],
+    queryKey: ["receipt-pdf", id, r.total, r.discount, r.status, r.items.length],
     queryFn: () => getReceiptPdf({ data: { id } }),
     staleTime: 0,
   });
@@ -149,10 +149,19 @@ function ReceiptPage() {
         )}
 
         <section className="space-y-1 border-t pt-4">
-          <div className="flex items-baseline justify-between">
-            <span className="font-semibold">Total</span>
-            <span className="text-xl font-bold">{money(r.total)}</span>
-          </div>
+          {receiptTotals(r).map(([label, value], i, all) =>
+            i === all.length - 1 ? (
+              <div key={label} className="flex items-baseline justify-between">
+                <span className="font-semibold">{label}</span>
+                <span className="text-xl font-bold">{value}</span>
+              </div>
+            ) : (
+              <div key={label} className="flex items-baseline justify-between text-sm">
+                <span className="text-muted-foreground">{label}</span>
+                <span>{value}</span>
+              </div>
+            ),
+          )}
           {r.orderId && (
             <p className="text-sm">Forma de pagamento: {r.paymentMethod || "-"}</p>
           )}

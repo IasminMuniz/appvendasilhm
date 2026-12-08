@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,13 +39,18 @@ import {
   PAYMENT_METHODS,
   deleteExpense,
   listExpenses,
+  listPurchases,
   saveExpense,
 } from "@/lib/finance.functions";
 import { EXPENSE_CATEGORIES } from "@/lib/store-metrics";
 import { formatCurrency, formatDate } from "@/lib/commercial-constants";
 import { RecordDates } from "@/components/record-dates";
 import { storeToday } from "@/lib/store-dates";
+import { purchaseInterest, purchaseInterestTotal } from "@/lib/purchases";
 
+// Mesma chave da tela de Compras: salvar uma compra atualiza o quadro de juros.
+const purchasesQuery = () =>
+  queryOptions({ queryKey: ["purchases"], queryFn: () => listPurchases() });
 const expensesQuery = () => queryOptions({ queryKey: ["expenses"], queryFn: () => listExpenses() });
 
 export const Route = createFileRoute("/_authenticated/despesas")({
@@ -183,6 +194,16 @@ function ExpensesPage() {
   const totalPaid = sum(scope.filter((x) => statusOf(x) === "Pago"));
   const totalPending = sum(scope.filter((x) => statusOf(x) === "Pendente"));
   const overdue = data.filter((x) => statusOf(x) === "Pendente" && x.expense_date < today());
+
+  // Juros de compras: vêm das compras (valor a pagar − valor real); só leitura.
+  const purchasesData = useQuery(purchasesQuery());
+  const interestPurchases = (purchasesData.data?.purchases ?? []).filter(
+    (p) =>
+      p.status !== "Cancelado" &&
+      purchaseInterest(p).kind === "juros" &&
+      (month === ALL_MONTHS || p.purchase_date.startsWith(month)),
+  );
+  const interestTotal = purchaseInterestTotal(interestPurchases);
 
   const edit = (x: Expense) =>
     setForm({
@@ -379,6 +400,49 @@ function ExpensesPage() {
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Juros de compras {month === ALL_MONTHS ? "(total)" : "no mês"}</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Quanto o cartão custou: diferença entre o valor a pagar e o valor real de cada compra.
+            Já sai do Caixa junto com a compra; aqui é só para acompanhar.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-2xl font-semibold" data-testid="purchase-interest-total">
+            {formatCurrency(interestTotal)}
+          </p>
+          {interestPurchases.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma compra com juros neste período.</p>
+          ) : (
+            <div className="divide-y text-sm">
+              {interestPurchases.map((p) => {
+                const i = purchaseInterest(p);
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{p.supplier || "Sem fornecedor"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(p.purchase_date)} · valor real {formatCurrency(i.real)} · a
+                        pagar {formatCurrency(i.payable)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-semibold">
+                      {formatCurrency(i.interest)} (
+                      {i.percent.toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      %)
+                    </span>
                   </div>
                 );
               })}

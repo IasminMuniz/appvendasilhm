@@ -83,7 +83,32 @@ export function channelFee(channel: string | null | undefined, items: SaleItem[]
   );
 }
 
+/** Desconto da venda em R$: nunca negativo nem maior que o valor da venda (tabela). */
+export function clampDiscount(gross: number, discount: number): number {
+  const d = Number.isFinite(discount) ? discount : 0;
+  return round2(Math.min(Math.max(d, 0), Math.max(gross, 0)));
+}
+
+/** % equivalente do desconto (desconto ÷ valor da venda), com 2 casas. */
+export function discountPercent(gross: number, discount: number): number {
+  return gross > 0 ? round2((clampDiscount(gross, discount) / gross) * 100) : 0;
+}
+
+/** Reparte o desconto entre os itens na proporção do preço (base da taxa por peça da Shopee). */
+export function discountedItems(items: SaleItem[], discount: number): SaleItem[] {
+  const gross = items.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0);
+  const d = clampDiscount(gross, discount);
+  if (d <= 0 || gross <= 0) return items;
+  const factor = (gross - d) / gross;
+  return items.map((i) => ({ ...i, unit_price: Number(i.unit_price) * factor }));
+}
+
 export interface SaleCalc {
+  /** Valor da venda (tabela): soma dos itens. */
+  gross: number;
+  /** Desconto aplicado, em R$. */
+  discount: number;
+  /** Valor final cobrado do cliente (tabela − desconto). */
   price: number;
   channelFee: number;
   packaging: number;
@@ -93,29 +118,45 @@ export interface SaleCalc {
   tax: number;
   profit: number;
   margin: number;
+  /** Valor final abaixo do custo dos produtos. */
+  belowCost: boolean;
 }
 
-/** Lucro = preço − taxa − outros custos − custo dos produtos − embalagem (por peça). */
+/**
+ * Taxa, DAS, outros fins, lucro e margem são calculados sobre o valor final (já com desconto).
+ * Lucro = valor final − taxa − outros custos − custo dos produtos − embalagem − DAS − outros fins.
+ * Outros custos e embalagem só existem em vendas antigas; hoje ficam em Despesas.
+ */
 export function calcSale(p: {
   items: SaleItem[];
   channel?: string | null;
+  /** Desconto em R$ sobre a soma dos itens (padrão 0). */
+  discount?: number;
   otherCosts: number;
   productCost: number;
   packagingCost?: number;
+  /** Embalagem total já gravada na venda (vendas antigas); substitui o valor por peça. */
+  packagingTotal?: number;
   /** % do valor da venda separado para outros fins (padrão 0). */
   reservePct?: number;
   /** R$ separado desta venda para o DAS (padrão 0). */
   taxPerSale?: number;
 }): SaleCalc {
-  const price = round2(p.items.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0));
+  const gross = round2(p.items.reduce((s, i) => s + Number(i.unit_price) * Number(i.quantity), 0));
+  const discount = clampDiscount(gross, p.discount ?? 0);
+  const price = round2(gross - discount);
   const pieces = p.items.reduce((s, i) => s + Number(i.quantity), 0);
-  const fee = channelFee(p.channel, p.items);
-  const packaging = round2((p.packagingCost ?? DEFAULT_PACKAGING_COST) * pieces);
+  const fee = channelFee(p.channel, discountedItems(p.items, discount));
+  const packaging =
+    p.packagingTotal != null
+      ? round2(p.packagingTotal)
+      : round2((p.packagingCost ?? DEFAULT_PACKAGING_COST) * pieces);
   const reserve = round2((price * (p.reservePct ?? 0)) / 100);
   const tax = price > 0 ? round2(p.taxPerSale ?? 0) : 0;
   const profit = round2(price - fee - p.otherCosts - p.productCost - packaging - tax - reserve);
   const margin = price > 0 ? round2((profit / price) * 100) : 0;
-  return { price, channelFee: fee, packaging, reserve, tax, profit, margin };
+  const belowCost = gross > 0 && price < round2(p.productCost);
+  return { gross, discount, price, channelFee: fee, packaging, reserve, tax, profit, margin, belowCost };
 }
 
 export const SALE_STATUSES = [

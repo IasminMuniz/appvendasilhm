@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { purchaseInterest, purchasePayable } from "@/lib/purchases";
 import { requireAuth } from "@/lib/supabase-auth.middleware";
 import { z } from "zod";
 
@@ -221,7 +222,7 @@ export const exportTabCsv = createServerFn({ method: "POST" })
           referencia: purchase.purchase_number ? `Compra #${purchase.purchase_number}` : purchase.id,
           status: purchase.status,
           metodo: purchase.payment_method,
-          valor: -Number(purchase.amount ?? 0),
+          valor: -purchasePayable(purchase),
         }));
       const expenseRows = (expensesRes.data ?? [])
         .filter((expense) => expense.status === "Pago")
@@ -282,6 +283,30 @@ export const exportTabCsv = createServerFn({ method: "POST" })
       if (!result) throw new Error("Aba de exportação inválida.");
       if (result.error) throw new Error(result.error.message);
       rows = (result.data ?? []) as unknown as Record<string, unknown>[];
+      // Vendas: desconto em R$ e valor de tabela ao lado do valor final (total).
+      if (data.tab === "vendas")
+        rows = rows.map((o) => ({
+          ...o,
+          desconto: Number(o["discount_amount"] ?? 0),
+          valor_tabela:
+            Math.round((Number(o["total"] ?? 0) + Number(o["discount_amount"] ?? 0)) * 100) / 100,
+          valor_final: Number(o["total"] ?? 0),
+        }));
+      // Compras: valor real, valor a pagar e juros.
+      if (data.tab === "compras")
+        rows = rows.map((p) => {
+          const i = purchaseInterest({
+            amount: Number(p["amount"] ?? 0),
+            amount_to_pay: (p["amount_to_pay"] as number | null) ?? null,
+          });
+          return {
+            ...p,
+            valor_real: i.real,
+            valor_a_pagar: i.payable,
+            juros: i.interest,
+            juros_percentual: i.percent,
+          };
+        });
     }
 
     const fileName = `${data.tab}-${new Date().toISOString().slice(0, 10)}.csv`;
