@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RecordDates } from "@/components/record-dates";
 import { getReceipt, getReceiptPdf } from "@/lib/receipts.functions";
 import {
-  hasSeminovo, isCancelled, isMetroDelivery, itemDetails, money, receiptCode, receiptText, receiptTotals,
+  hasSeminovo, isCancelled, isMetroDelivery, itemDetails, money, receiptCode, receiptItems, receiptText, receiptTotals,
 } from "@/lib/receipt";
 import { formatStoreDate, formatStoreDateTime } from "@/lib/store-dates";
 
@@ -132,7 +132,7 @@ function ReceiptPage() {
           <section>
             <h2 className="text-xs font-semibold uppercase text-muted-foreground">Itens vendidos</h2>
             <ul className="divide-y">
-              {r.items.map((i, idx) => (
+              {receiptItems(r).map((i, idx) => (
                 <li key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2">
                   <div className="min-w-0">
                     <p className="break-words font-medium">{i.name}</p>
@@ -177,10 +177,6 @@ function ReceiptPage() {
 
         {hasSeminovo(r) && <p className="text-sm text-muted-foreground">Obs.: {s.seminovoNote}</p>}
 
-        <footer className="grid grid-cols-2 gap-8 pt-12 text-center text-sm text-muted-foreground">
-          <p className="border-t border-foreground pt-2">Assinatura da vendedora</p>
-          <p className="border-t border-foreground pt-2">Assinatura do cliente</p>
-        </footer>
       </article>
 
       <div className="print:hidden">

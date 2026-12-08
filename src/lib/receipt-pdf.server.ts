@@ -9,6 +9,7 @@ import {
   money,
   receiptCode,
   receiptTotals,
+  receiptItems,
 } from "@/lib/receipt";
 import { formatStoreDate, formatStoreDateTime } from "@/lib/store-dates";
 
@@ -83,7 +84,7 @@ export async function buildReceiptPdf(d: ReceiptData, s: ReceiptSettings): Promi
   rule();
   // Uma página: com muitos itens as linhas ficam mais compactas.
   const compact = d.items.length > 12;
-  for (const i of d.items.slice(0, 26)) {
+  for (const i of receiptItems(d).slice(0, 26)) {
     y -= compact ? 13 : 16;
     draw(i.name, { size: 10, max: 360 });
     draw(String(i.quantity), { size: 10, x: 420 });
@@ -128,16 +129,6 @@ export async function buildReceiptPdf(d: ReceiptData, s: ReceiptSettings): Promi
     y -= 22;
     draw(`Obs.: ${s.seminovoNote}`, { size: 9, color: muted });
   }
-
-  // Assinaturas no pé da página.
-  y = Math.min(y - 70, 150);
-  y = Math.max(y, margin + 20);
-  const half = (right - margin - 40) / 2;
-  page.drawLine({ start: { x: margin, y }, end: { x: margin + half, y }, thickness: 0.7, color: ink });
-  page.drawLine({ start: { x: right - half, y }, end: { x: right, y }, thickness: 0.7, color: ink });
-  y -= 12;
-  draw("Assinatura da vendedora", { size: 9, color: muted });
-  draw("Assinatura do cliente", { size: 9, color: muted, x: right - half });
 
   return pdf.save();
 }

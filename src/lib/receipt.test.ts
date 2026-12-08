@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RECEIPT_SETTINGS, type ReceiptData, normalizeReceiptSettings, receiptCode, receiptText } from "./receipt";
+import { DEFAULT_RECEIPT_SETTINGS, type ReceiptData, normalizeReceiptSettings, receiptCode, receiptItems, receiptText } from "./receipt";
 
 const base: ReceiptData = {
   id: "r1",
@@ -78,11 +78,12 @@ describe("recibo com desconto", () => {
     expect(t).not.toContain("Desconto");
     expect(t).not.toContain("Subtotal");
   });
-  it("com desconto mostra subtotal, linha Desconto e o valor final pago", () => {
-    const t = receiptText({ ...base, discount: 20, total: 100 }, DEFAULT_RECEIPT_SETTINGS);
-    expect(t).toContain("Subtotal: R$ 120,00");
-    expect(t).toContain("Desconto: - R$ 20,00");
-    expect(t).toContain("Total pago: R$ 100,00");
+  it("com desconto mostra só o total pago, sem linha de desconto nem assinaturas", () => {
+    const d = { ...base, discount: 20, total: 100 };
+    const t = receiptText(d, DEFAULT_RECEIPT_SETTINGS);
+    expect(t).toContain("Total: R$ 100,00");
+    for (const word of ["Desconto", "Subtotal", "Assinatura", "R$ 120,00", "R$ 20,00"]) expect(t).not.toContain(word);
+    expect(receiptItems(d).reduce((s, i) => s + i.total, 0)).toBeCloseTo(100, 2);
     for (const word of ["custo", "margem", "lucro"]) expect(t.toLowerCase()).not.toContain(word);
   });
 });

@@ -86,15 +86,24 @@ export const hasDiscount = (d: Pick<ReceiptData, "discount">) => Number(d.discou
 /** Soma dos itens a preço de tabela (antes do desconto). */
 export const receiptSubtotal = (d: Pick<ReceiptData, "total" | "discount">) =>
   Math.round((Number(d.total) + Number(d.discount || 0)) * 100) / 100;
-/** Linhas de valor do recibo: sem desconto, só o total; com desconto, subtotal, desconto e total pago. */
-export const receiptTotals = (d: Pick<ReceiptData, "total" | "discount">): [string, string][] =>
-  hasDiscount(d)
-    ? [
-        ["Subtotal", money(receiptSubtotal(d))],
-        ["Desconto", `- ${money(d.discount)}`],
-        ["Total pago", money(d.total)],
-      ]
-    : [["Total", money(d.total)]];
+/** Linha de valor do recibo: só o total pago; o desconto nunca aparece para o cliente. */
+export const receiptTotals = (d: Pick<ReceiptData, "total" | "discount">): [string, string][] => [
+  ["Total", money(d.total)],
+];
+/**
+ * Itens como o cliente vê: com desconto, o valor de cada item é repartido na proporção
+ * para a soma bater com o total pago (o último item absorve os centavos).
+ */
+export function receiptItems(d: Pick<ReceiptData, "items" | "total" | "discount">): ReceiptItem[] {
+  const listed = d.items.reduce((s, i) => s + Number(i.total), 0);
+  if (!hasDiscount(d) || listed <= 0) return d.items;
+  let left = Math.round(Number(d.total) * 100);
+  return d.items.map((i, idx) => {
+    const cents = idx === d.items.length - 1 ? left : Math.round((Number(i.total) / listed) * Number(d.total) * 100);
+    left -= cents;
+    return { ...i, total: cents / 100 };
+  });
+}
 
 export const isCancelled = (d: Pick<ReceiptData, "status">) => d.status === "cancelado";
 export const isMetroDelivery = (d: Pick<ReceiptData, "deliveryMethod">) =>
@@ -121,7 +130,7 @@ export function receiptText(d: ReceiptData, s: ReceiptSettings): string {
     ...(d.customer.cpf ? [`CPF: ${d.customer.cpf}`] : []),
     "",
     "Itens:",
-    ...d.items.map((i) => `- ${i.quantity}x ${i.name} (${itemDetails(i)}): ${money(i.total)}`),
+    ...receiptItems(d).map((i) => `- ${i.quantity}x ${i.name} (${itemDetails(i)}): ${money(i.total)}`),
     "",
     ...receiptTotals(d).map(([l, v]) => `${l}: ${v}`),
     `Pagamento: ${d.paymentMethod || "-"}`,
