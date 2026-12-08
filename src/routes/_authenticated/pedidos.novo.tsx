@@ -31,7 +31,7 @@ import {
   isDiscountValid,
   toSaleInput,
 } from "@/components/sales/sale-fields";
-import { clampDiscount } from "@/lib/sales";
+import { clampDiscount, selectSaleProduct } from "@/lib/sales";
 
 const customersQueryOptions = () =>
   queryOptions({
@@ -120,17 +120,14 @@ function NewOrderPage() {
   const activeProducts = products.filter((p) => p.active);
 
   const updateItem = (index: number, field: keyof OrderItem, value: string | number) => {
-    const next = [...items];
     if (field === "product_id") {
-      const product = products.find((p) => p.id === value);
-      next[index] = {
-        ...next[index],
-        product_id: value as string,
-        unit_price: product?.price ?? 0,
-      };
-    } else {
-      next[index] = { ...next[index], [field]: value };
+      setItems((current) => current.map((item, n) =>
+        n === index ? selectSaleProduct(item, String(value), products) : item,
+      ));
+      return;
     }
+    const next = [...items];
+    next[index] = { ...next[index], [field]: value };
     setItems(next);
   };
 

@@ -75,6 +75,16 @@ export interface SaleItem {
   quantity: number;
 }
 
+/** Ao trocar a variação, usa sempre o preço atual dela e preserva os demais dados do item. */
+export function selectSaleProduct<T extends SaleItem & { product_id: string }>(
+  item: T,
+  productId: string,
+  products: readonly { id: string; price: number | null }[],
+): T {
+  const product = products.find((p) => p.id === productId);
+  return { ...item, product_id: productId, unit_price: Number(product?.price ?? 0) };
+}
+
 /** Taxa do canal: zerada para não ser descontada no resumo e no lucro. */
 export function channelFee(_channel: string | null | undefined, _items: SaleItem[]): number {
   return 0;
