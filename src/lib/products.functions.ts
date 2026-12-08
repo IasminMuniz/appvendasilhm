@@ -191,6 +191,17 @@ export const listPrimaryImages = createServerFn({ method: "GET" })
     if (error) return {} as Record<string, string>;
     const first: Record<string, string> = {};
     for (const img of data ?? []) if (!(img.product_id in first)) first[img.product_id] = img.url;
+    // Variação sem foto própria usa a foto do modelo (de outra variação do mesmo modelo).
+    const { data: prods } = await context.supabase.from("products").select("id, model_id");
+    const byModel: Record<string, string> = {};
+    for (const p of prods ?? []) {
+      const url = first[p.id];
+      if (p.model_id && url && !(p.model_id in byModel)) byModel[p.model_id] = url;
+    }
+    for (const p of prods ?? []) {
+      const url = p.model_id ? byModel[p.model_id] : undefined;
+      if (!(p.id in first) && url) first[p.id] = url;
+    }
     const out: Record<string, string> = {};
     await Promise.all(
       Object.entries(first).map(async ([pid, url]) => {

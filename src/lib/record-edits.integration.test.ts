@@ -86,4 +86,12 @@ describe.skipIf(!enabled)("edições reais em conta temporária", () => {
       expect((await first("GET", `products?id=eq.${f.product.id}`))["stock"]).toBe(10);
     } finally { await f.cleanup(); }
   }, 30000);
+  it("alterar o cadastro do produto atualiza o texto do item e o resumo da compra", async () => {
+    const f = await fixture();
+    try {
+      await rows("PATCH", `products?id=eq.${f.product.id}`, { name: "Teste renomeado", color: "Rosa", size: "G" });
+      expect((await first("GET", `purchase_items?id=eq.${f.purchaseItem.id}`))["description"]).toBe("Teste renomeado · Rosa · Tam. G");
+      expect((await first("GET", `purchases?id=eq.${f.purchase.id}`))["description"]).toBe("2× Teste renomeado · Rosa · Tam. G");
+    } finally { await f.cleanup(); }
+  }, 30000);
 });

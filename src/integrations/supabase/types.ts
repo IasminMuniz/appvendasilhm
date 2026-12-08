@@ -1244,8 +1244,9 @@ export type Database = {
           technical_description: string | null
           updated_at: string
           weight: string | null
+          product_label: string | null
         }
-        ComputedFields: never
+        ComputedFields: "product_label"
         Insert: {
           active?: boolean
           applications?: string | null
@@ -1901,6 +1902,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      product_label: {
+        Args: {
+          _p: Omit<
+            Database["public"]["Tables"]["products"]["Row"],
+            Database["public"]["Tables"]["products"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       receipt_snapshot: { Args: { _order_id: string }; Returns: Json }
       reconcile_record_stock: { Args: { _ids: string[] }; Returns: undefined }

@@ -11,7 +11,7 @@ import { RecordDates } from "@/components/record-dates";
 import { listCustomers } from "@/lib/customers.functions";
 import { listProducts } from "@/lib/products.functions";
 import { getOrder, updateOrder } from "@/lib/orders.functions";
-import { variationLabel } from "@/lib/catalog";
+import { ProductPicker } from "@/components/sales/product-picker";
 import { selectSaleProduct } from "@/lib/sales";
 import { SaleFields, SaleSummary, isDiscountValid, toSaleInput, type SaleInfoValues } from "./sale-fields";
 
@@ -54,7 +54,7 @@ function EditSaleForm({ order, onClose }: { order: Order; onClose: () => void })
     <div className="space-y-2"><Label htmlFor="edit-sale-customer">Cliente</Label><Select value={customer} onValueChange={setCustomer}><SelectTrigger id="edit-sale-customer"><SelectValue /></SelectTrigger><SelectContent>{customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
     <div className="space-y-3">
       {items.map((i, index) => <div key={i.id ?? `new-${index}`} className="grid min-w-0 gap-2 border-b pb-3 sm:grid-cols-[minmax(0,1fr)_80px_110px_36px]">
-        <div className="min-w-0 space-y-1"><Label>Produto / variação</Label><Select value={i.product_id} onValueChange={id => setItems(prev => prev.map((item, n) => n === index ? selectSaleProduct(item, id, products) : item))}><SelectTrigger className="w-full min-w-0" aria-label={`Produto ${index + 1}`}><SelectValue placeholder="Selecione" /></SelectTrigger><SelectContent>{products.filter(p => p.active || p.id === i.product_id).map(p => <SelectItem key={p.id} value={p.id}>{variationLabel(p)}</SelectItem>)}</SelectContent></Select></div>
+        <div className="min-w-0 space-y-1"><Label>Produto / variação</Label><ProductPicker label={`Produto ${index + 1}`} value={i.product_id} products={products.filter(p => p.active || p.id === i.product_id)} onChange={id => setItems(prev => prev.map((item, n) => n === index ? selectSaleProduct(item, id, products) : item))} /></div>
         <div className="space-y-1"><Label htmlFor={`edit-qty-${index}`}>Quantidade</Label><Input id={`edit-qty-${index}`} type="number" min="1" step="1" required value={i.quantity} onChange={e => change(index, { quantity: Number(e.target.value) })} /></div>
         <div className="space-y-1"><Label htmlFor={`edit-price-${index}`}>Preço (R$)</Label><Input id={`edit-price-${index}`} type="number" min="0" step="0.01" required value={i.unit_price} onChange={e => change(index, { unit_price: Number(e.target.value) })} /></div>
         <Button className="self-end" type="button" variant="ghost" size="icon" aria-label={`Remover item ${index + 1}`} disabled={items.length === 1} onClick={() => setItems(prev => prev.filter((_, n) => n !== index))}><Trash2 className="h-4 w-4" /></Button>

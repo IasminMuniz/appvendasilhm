@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { listCustomers } from "@/lib/customers.functions";
 import { listProducts } from "@/lib/products.functions";
+import { ProductPicker } from "@/components/sales/product-picker";
 import { createOrder } from "@/lib/orders.functions";
 import { useDraft } from "@/hooks/use-draft";
 import { DraftNotice } from "@/components/draft-notice";
@@ -225,29 +226,12 @@ function NewOrderPage() {
               {items.map((item, index) => (
                 <div key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-12">
                   <div className="sm:col-span-6">
-                    <Select
+                    <ProductPicker
+                      label={`Produto ${index + 1}`}
                       value={item.product_id}
-                      onValueChange={(value) => updateItem(index, "product_id", value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Produto" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {activeProducts.map((product) => (
-                          <SelectItem key={product.id} value={product.id}>
-                            {[
-                              product.name,
-                              product.color,
-                              product.size && `Tam. ${product.size}`,
-                              `estoque ${product.stock ?? 0}`,
-                              `R$ ${(product.price ?? 0).toFixed(2)}`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      products={activeProducts}
+                      onChange={(value) => updateItem(index, "product_id", value)}
+                    />
                   </div>
                   <div className="sm:col-span-2">
                     <Input
