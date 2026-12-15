@@ -6,6 +6,7 @@ import { DEFAULT_PACKAGING_COST, normalizePackagingItems } from "@/lib/sales";
 import { type CashPlan, normalizePlan } from "@/lib/cash";
 import { recalcOrders } from "@/lib/order-recalc";
 import { normalizeAdSettings } from "@/lib/ad-text";
+import { normalizePlatformFees } from "@/lib/platform-prices";
 
 export interface SupplierRow {
   id: string | null;
@@ -271,5 +272,40 @@ export const saveAdSettings = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error("Só administradores e gerentes podem alterar as estações.");
+    return { ok: true };
+  });
+
+/** Taxas do Mercado Livre usadas na margem por plataforma do produto. */
+export const getPlatformFees = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("store_settings")
+      .select("value")
+      .eq("key", "platform_fees")
+      .maybeSingle();
+    return normalizePlatformFees(data?.value);
+  });
+
+export const savePlatformFees = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        mlClassicoPct: z.coerce.number().min(0).max(100),
+        mlPremiumPct: z.coerce.number().min(0).max(100),
+        mlFixed: z.coerce.number().min(0).max(1000),
+        mlFixedBelow: z.coerce.number().min(0).max(100000),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("store_settings").upsert({
+      key: "platform_fees",
+      value: data,
+      updated_by: context.userId,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });

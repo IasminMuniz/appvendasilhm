@@ -1,9 +1,17 @@
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Plus, Settings2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { getPlatformFees, savePlatformFees } from "@/lib/store.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pick } from "@/components/products/model-form";
-import { PLATFORMS, calcPlatformPrice, platformFee, type PlatformPrice } from "@/lib/platform-prices";
+import {
+  DEFAULT_PLATFORM_FEES, PLATFORMS, calcPlatformPrice, platformFee, type PlatformFees, type PlatformPrice,
+} from "@/lib/platform-prices";
 import { formatCurrency } from "@/lib/commercial-constants";
 
 /** Linha de preço no formulário (valores digitados, ainda como texto). */
@@ -50,6 +58,7 @@ export function PlatformPricesFields({ idPrefix, rows, cost, onChange }: {
   cost: number;
   onChange: (rows: PlatformPriceRow[]) => void;
 }) {
+  const fees = usePlatformFees();
   const parsed = fromPlatformRows(rows);
   const patch = (i: number, p: Partial<PlatformPriceRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const options = (current: string) => {
@@ -84,8 +93,8 @@ export function PlatformPricesFields({ idPrefix, rows, cost, onChange }: {
       {rows.map((r, i) => {
         const p = parsed[i];
         if (!p) return null;
-        const calc = calcPlatformPrice(p, cost);
-        const auto = platformFee(p.platform, p.price);
+        const calc = calcPlatformPrice(p, cost, fees);
+        const auto = platformFee(p.platform, p.price, fees);
         return (
           <div key={i} className="space-y-3 rounded-md border p-3" data-testid="platform-price-row">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
@@ -127,14 +136,94 @@ export function PlatformPricesFields({ idPrefix, rows, cost, onChange }: {
           </div>
         );
       })}
-      <Button type="button" variant="outline" size="sm" onClick={add}>
-        <Plus className="mr-1 h-4 w-4" />
-        Adicionar preço em outra plataforma
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={add}>
+          <Plus className="mr-1 h-4 w-4" />
+          Adicionar preço em outra plataforma
+        </Button>
+        <PlatformFeesDialog fees={fees} />
+      </div>
       <p className="text-xs text-muted-foreground">
         O primeiro preço é o principal: é ele que a venda puxa. A taxa é calculada sozinha pela plataforma; digite um valor só se quiser corrigir.
         Publicidade, frete e outros custos são por peça e entram só nesta estimativa de margem.
       </p>
     </div>
+  );
+}
+
+const platformFeesQuery = { queryKey: ["platform-fees"], staleTime: 60_000 };
+
+/** Taxas do Mercado Livre salvas nas configurações; enquanto carrega, usa as taxas padrão. */
+export function usePlatformFees(): PlatformFees {
+  const fetchFees = useServerFn(getPlatformFees);
+  const { data } = useQuery({ ...platformFeesQuery, queryFn: () => fetchFees() });
+  return data ?? DEFAULT_PLATFORM_FEES;
+}
+
+/** Edição das taxas do Mercado Livre: valem para todos os produtos, na hora. */
+function PlatformFeesDialog({ fees }: { fees: PlatformFees }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ mlClassicoPct: "", mlPremiumPct: "", mlFixed: "", mlFixedBelow: "" });
+  useEffect(() => {
+    if (open) {
+      setF({
+        mlClassicoPct: String(fees.mlClassicoPct),
+        mlPremiumPct: String(fees.mlPremiumPct),
+        mlFixed: String(fees.mlFixed),
+        mlFixedBelow: String(fees.mlFixedBelow),
+      });
+    }
+  }, [open, fees]);
+  const saveFees = useServerFn(savePlatformFees);
+  const save = useMutation({
+    mutationFn: () => saveFees({ data: f }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["platform-fees"] });
+      toast.success("Taxas do Mercado Livre atualizadas.");
+      setOpen(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const field = (key: keyof typeof f, label: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={`fees-${key}`}>{label}</Label>
+      <Input
+        id={`fees-${key}`}
+        type="number"
+        min="0"
+        step="0.01"
+        inputMode="decimal"
+        value={f[key]}
+        onChange={(e) => setF((p) => ({ ...p, [key]: e.target.value }))}
+      />
+    </div>
+  );
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="ghost" size="sm">
+          <Settings2 className="mr-1 h-4 w-4" />
+          Taxas do Mercado Livre
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Taxas do Mercado Livre</DialogTitle>
+          <DialogDescription>
+            Valem para todos os produtos: ao escolher o Mercado Livre, a taxa é calculada com estes valores. O anúncio Grátis não tem taxa.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          {field("mlClassicoPct", "Clássico (%)")}
+          {field("mlPremiumPct", "Premium (%)")}
+          {field("mlFixed", "Custo fixo por peça (R$)")}
+          {field("mlFixedBelow", "Custo fixo abaixo de (R$)")}
+        </div>
+        <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? "Salvando..." : "Salvar taxas"}
+        </Button>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { usePlatformFees } from "@/components/products/platform-prices";
 import { calcPlatformPrice, normalizePlatformPrices } from "@/lib/platform-prices";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -335,10 +336,11 @@ function PlatformCells({ variation, show }: {
 }) {
   const rows = normalizePlatformPrices(variation.platform_prices, Number(variation.price ?? 0));
   const cost = Number(variation.cost ?? 0);
+  const fees = usePlatformFees();
   return (
     <>
       {rows.map((r, i) => {
-        const margin = calcPlatformPrice(r, cost).margin;
+        const margin = calcPlatformPrice(r, cost, fees).margin;
         return (
           <span key={i} className={`block ${show === "margin" && margin < 0 ? "text-destructive" : ""}`}>
             {show === "price" ? formatCurrency(r.price) : `${margin.toLocaleString("pt-BR")}%`}

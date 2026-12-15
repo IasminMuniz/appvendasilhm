@@ -1,10 +1,34 @@
 /** Preços de um produto por plataforma e a margem estimada de cada um. */
 import { shopeeFee } from "./sales";
 
-export const PLATFORMS = ["Shopee", "Mercado Livre", "Pessoal"] as const;
+export const PLATFORMS = [
+  "Shopee",
+  "Mercado Livre Clássico",
+  "Mercado Livre Premium",
+  "Mercado Livre Grátis",
+  "Pessoal",
+] as const;
 
-/** Taxa do Mercado Livre usada no cálculo automático (anúncio Clássico). */
-export const MERCADO_LIVRE_FEE = { pct: 14, fixed: 6.5, fixedBelow: 79 };
+/** Taxas do Mercado Livre, guardadas nas configurações da loja (`store_settings.platform_fees`). */
+export type PlatformFees = {
+  /** % do anúncio Clássico (roupas, calçados e bolsas). */
+  mlClassicoPct: number;
+  /** % do anúncio Premium. */
+  mlPremiumPct: number;
+  /** Custo fixo por peça abaixo de `mlFixedBelow`, em R$. */
+  mlFixed: number;
+  mlFixedBelow: number;
+};
+export const DEFAULT_PLATFORM_FEES: PlatformFees = { mlClassicoPct: 14, mlPremiumPct: 19, mlFixed: 6, mlFixedBelow: 79 };
+
+export function normalizePlatformFees(raw: unknown): PlatformFees {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const pick = (key: keyof PlatformFees) => {
+    const n = Number(r[key]);
+    return r[key] != null && Number.isFinite(n) && n >= 0 ? n : DEFAULT_PLATFORM_FEES[key];
+  };
+  return { mlClassicoPct: pick("mlClassicoPct"), mlPremiumPct: pick("mlPremiumPct"), mlFixed: pick("mlFixed"), mlFixedBelow: pick("mlFixedBelow") };
+}
 
 export type PlatformPrice = {
   platform: string;
@@ -25,20 +49,25 @@ const money = (v: unknown) => {
   return Number.isFinite(n) && n > 0 ? round2(n) : 0;
 };
 
-/** Taxa automática da plataforma para uma peça vendida por este preço. */
-export function platformFee(platform: string, price: number): number {
+/**
+ * Taxa automática da plataforma para uma peça vendida por este preço.
+ * Mercado Livre: % do tipo de anúncio + custo fixo abaixo do limite (50% do preço abaixo de R$ 12,50);
+ * o anúncio Grátis e a venda Pessoal não têm taxa.
+ */
+export function platformFee(platform: string, price: number, fees: PlatformFees = DEFAULT_PLATFORM_FEES): number {
   if (price <= 0) return 0;
   if (platform === "Shopee") return shopeeFee(price);
-  if (platform === "Mercado Livre") {
-    const { pct, fixed, fixedBelow } = MERCADO_LIVRE_FEE;
-    return round2((price * pct) / 100 + (price < fixedBelow ? fixed : 0));
+  if (platform.startsWith("Mercado Livre") && platform !== "Mercado Livre Grátis") {
+    const pct = platform === "Mercado Livre Premium" ? fees.mlPremiumPct : fees.mlClassicoPct;
+    const fixed = price >= fees.mlFixedBelow ? 0 : price < 12.5 ? price / 2 : fees.mlFixed;
+    return round2((price * pct) / 100 + fixed);
   }
   return 0;
 }
 
 /** Lucro e margem de uma plataforma: preço − taxa − publicidade − frete − outros − custo. */
-export function calcPlatformPrice(row: PlatformPrice, cost: number) {
-  const fee = row.fee ?? platformFee(row.platform, row.price);
+export function calcPlatformPrice(row: PlatformPrice, cost: number, fees: PlatformFees = DEFAULT_PLATFORM_FEES) {
+  const fee = row.fee ?? platformFee(row.platform, row.price, fees);
   const profit = round2(row.price - fee - row.ads - row.freight - row.other - cost);
   const margin = row.price > 0 ? round2((profit / row.price) * 100) : 0;
   return { fee, profit, margin };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcPlatformPrice, normalizePlatformPrices, platformFee } from "./platform-prices";
+import { calcPlatformPrice, normalizePlatformFees, normalizePlatformPrices, platformFee } from "./platform-prices";
 
 const row = (p: Partial<Parameters<typeof calcPlatformPrice>[0]>) => ({
   platform: "Pessoal", price: 0, fee: null, ads: 0, freight: 0, other: 0, ...p,
@@ -7,8 +7,15 @@ const row = (p: Partial<Parameters<typeof calcPlatformPrice>[0]>) => ({
 
 describe("platformFee", () => {
   it("Shopee usa a tabela por faixa de preço", () => expect(platformFee("Shopee", 150)).toBe(41));
-  it("Mercado Livre: 14% + 6,50 abaixo de 79", () => expect(platformFee("Mercado Livre", 50)).toBe(13.5));
-  it("Mercado Livre: só 14% a partir de 79", () => expect(platformFee("Mercado Livre", 100)).toBe(14));
+  it("Mercado Livre Clássico: 14% + 6,00 abaixo de 79", () => expect(platformFee("Mercado Livre Clássico", 50)).toBe(13));
+  it("Mercado Livre Clássico: só 14% a partir de 79", () => expect(platformFee("Mercado Livre Clássico", 100)).toBe(14));
+  it("Mercado Livre Premium: 19%", () => expect(platformFee("Mercado Livre Premium", 100)).toBe(19));
+  it("Mercado Livre Grátis não tem taxa", () => expect(platformFee("Mercado Livre Grátis", 50)).toBe(0));
+  it("usa as taxas salvas nas configurações", () => {
+    const fees = normalizePlatformFees({ mlClassicoPct: 12, mlFixed: 5 });
+    expect(fees.mlPremiumPct).toBe(19);
+    expect(platformFee("Mercado Livre Clássico", 50, fees)).toBe(11);
+  });
   it("Pessoal não tem taxa", () => expect(platformFee("Pessoal", 100)).toBe(0));
 });
 
@@ -21,10 +28,10 @@ describe("calcPlatformPrice", () => {
     expect(r).toEqual({ fee: 41, profit: 42, margin: 28 });
   });
   it("a taxa digitada substitui a automática", () => {
-    expect(calcPlatformPrice(row({ platform: "Mercado Livre", price: 100, fee: 19 }), 50).profit).toBe(31);
+    expect(calcPlatformPrice(row({ platform: "Mercado Livre Clássico", price: 100, fee: 19 }), 50).profit).toBe(31);
   });
   it("o mesmo produto tem margem diferente em cada plataforma", () => {
-    const ml = calcPlatformPrice(row({ platform: "Mercado Livre", price: 120 }), 60).margin;
+    const ml = calcPlatformPrice(row({ platform: "Mercado Livre Clássico", price: 120 }), 60).margin;
     const pessoal = calcPlatformPrice(row({ price: 100 }), 60).margin;
     expect(ml).toBe(36);
     expect(pessoal).toBe(40);
