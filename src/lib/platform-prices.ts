@@ -35,12 +35,14 @@ export type PlatformPrice = {
   price: number;
   /** Taxa digitada à mão; null = calculada automaticamente pela plataforma. */
   fee: number | null;
-  /** Publicidade por peça, em R$. */
+  /** Publicidade antiga preservada, mas excluída da estimativa; lançar somente em Despesas. */
   ads: number;
   /** Frete pago pela loja por peça, em R$. */
   freight: number;
   /** Outros custos por peça, em R$. */
   other: number;
+  /** Descrição livre do custo adicional (ex.: parcelamento no Mercado Pago). */
+  otherDescription?: string;
 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -65,10 +67,10 @@ export function platformFee(platform: string, price: number, fees: PlatformFees 
   return 0;
 }
 
-/** Lucro e margem de uma plataforma: preço − taxa − publicidade − frete − outros − custo. */
+/** Lucro e margem de uma plataforma: preço − taxa − frete − outros − custo. */
 export function calcPlatformPrice(row: PlatformPrice, cost: number, fees: PlatformFees = DEFAULT_PLATFORM_FEES) {
   const fee = row.fee ?? platformFee(row.platform, row.price, fees);
-  const profit = round2(row.price - fee - row.ads - row.freight - row.other - cost);
+  const profit = round2(row.price - fee - row.freight - row.other - cost);
   const margin = row.price > 0 ? round2((profit / row.price) * 100) : 0;
   return { fee, profit, margin };
 }
@@ -84,6 +86,7 @@ export function normalizePlatformPrices(raw: unknown, fallbackPrice: number): Pl
       ads: money(r["ads"]),
       freight: money(r["freight"]),
       other: money(r["other"]),
+      ...(typeof r["otherDescription"] === "string" ? { otherDescription: r["otherDescription"] } : {}),
     }));
   if (rows.length) return rows;
   return [{ platform: "Pessoal", price: money(fallbackPrice), fee: null, ads: 0, freight: 0, other: 0 }];

@@ -55,6 +55,7 @@ const platformPricesSchema = z
       ads: z.coerce.number().min(0).default(0),
       freight: z.coerce.number().min(0).default(0),
       other: z.coerce.number().min(0).default(0),
+      otherDescription: z.string().trim().max(300).default(""),
     }),
   )
   .max(10)

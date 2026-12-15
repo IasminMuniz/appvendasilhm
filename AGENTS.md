@@ -31,3 +31,5 @@
 - Choose sale products only through `ProductPicker` (`src/components/sales/product-picker.tsx`) in both the new-sale form and the edit dialog, so photo, search and labels never diverge; a variation without its own photo falls back to its model's photo in `listPrimaryImages`.
 - Screens read product data live through joins; the only stored copies (`purchase_items.description`, `purchases.description`) are rewritten by the `products_sync_texts` trigger, whose `product_label` SQL must mirror `variationLabel`. Issued receipt snapshots and sold unit prices stay frozen.
 - A variation's per-platform prices live in `products.platform_prices`; the first row is the main price and must equal `products.price` (the one sales pull). Compute platform fee, profit and margin only through `src/lib/platform-prices.ts`, passing the saved rates from `usePlatformFees` (`store_settings.platform_fees`), so the form and the model page never diverge.
+
+- Platform price estimates exclude legacy `ads`, preserving that stored value without converting it to other costs; store the optional `otherDescription` alongside `other` in the existing price JSON so edits retain the cost explanation.

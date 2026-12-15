@@ -23,9 +23,15 @@ describe("calcPlatformPrice", () => {
   it("Pessoal sem custos mantém a margem simples (preço − custo)", () => {
     expect(calcPlatformPrice(row({ price: 100, }), 75)).toEqual({ fee: 0, profit: 25, margin: 25 });
   });
-  it("desconta taxa, publicidade, frete e outros da plataforma", () => {
+  it("desconta taxa, frete e outros custos da plataforma, sem publicidade", () => {
     const r = calcPlatformPrice(row({ platform: "Shopee", price: 150, ads: 5, freight: 10, other: 2 }), 50);
-    expect(r).toEqual({ fee: 41, profit: 42, margin: 28 });
+    expect(r).toEqual({ fee: 41, profit: 47, margin: 31.33 });
+  });
+  it("publicidade antiga não reduz a margem do produto", () => {
+    expect(calcPlatformPrice(row({ price: 100, ads: 15 }), 50)).toEqual({ fee: 0, profit: 50, margin: 50 });
+  });
+  it("parcelamento em outros custos reduz a margem", () => {
+    expect(calcPlatformPrice(row({ price: 100, other: 8, otherDescription: "Parcelamento no Mercado Pago" }), 50)).toEqual({ fee: 0, profit: 42, margin: 42 });
   });
   it("a taxa digitada substitui a automática", () => {
     expect(calcPlatformPrice(row({ platform: "Mercado Livre Clássico", price: 100, fee: 19 }), 50).profit).toBe(31);
@@ -41,6 +47,10 @@ describe("calcPlatformPrice", () => {
 describe("normalizePlatformPrices", () => {
   it("produto antigo vira uma linha Pessoal com o preço atual", () => {
     expect(normalizePlatformPrices([], 139.9)).toEqual([row({ price: 139.9 })]);
+  });
+  it("preserva a descrição e a publicidade antiga sem reinterpretá-la", () => {
+    const saved = row({ price: 120, ads: 5, other: 8, otherDescription: "Parcelamento no Mercado Pago" });
+    expect(normalizePlatformPrices([saved], 0)).toEqual([saved]);
   });
   it("mantém as linhas salvas, na ordem", () => {
     const saved = [row({ platform: "Shopee", price: 150 }), row({ price: 120, fee: 3 })];

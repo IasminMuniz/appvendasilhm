@@ -22,10 +22,11 @@ export interface PlatformPriceRow {
   ads: string;
   freight: string;
   other: string;
+  otherDescription?: string;
 }
 
 export const emptyPlatformRow = (platform = "Pessoal"): PlatformPriceRow => ({
-  platform, price: "", fee: "", ads: "", freight: "", other: "",
+  platform, price: "", fee: "", ads: "", freight: "", other: "", otherDescription: "",
 });
 
 const text = (n: number) => (n ? String(n) : "");
@@ -37,6 +38,7 @@ export const toPlatformRows = (list: PlatformPrice[]): PlatformPriceRow[] =>
     ads: text(p.ads),
     freight: text(p.freight),
     other: text(p.other),
+    otherDescription: p.otherDescription ?? "",
   }));
 
 const num = (s: string) => Math.max(Number(s || 0) || 0, 0);
@@ -48,6 +50,7 @@ export const fromPlatformRows = (rows: PlatformPriceRow[]): PlatformPrice[] =>
     ads: num(r.ads),
     freight: num(r.freight),
     other: num(r.other),
+    otherDescription: r.otherDescription?.trim() ?? "",
   }));
 
 /** Preço de venda por plataforma, com os custos de cada uma e a margem calculada na hora. */
@@ -69,7 +72,7 @@ export function PlatformPricesFields({ idPrefix, rows, cost, onChange }: {
     const free = PLATFORMS.find((p) => !rows.some((r) => r.platform === p)) ?? "Pessoal";
     onChange([...rows, emptyPlatformRow(free)]);
   };
-  const money = (i: number, key: "price" | "fee" | "ads" | "freight" | "other", label: string, placeholder?: string) => {
+  const money = (i: number, key: "price" | "fee" | "freight" | "other", label: string, placeholder?: string) => {
     // O primeiro preço mantém o id simples (ex.: "price"), usado como preço principal.
     const id = i === 0 && key === "price" ? idPrefix : `${idPrefix}-${key}-${i}`;
     return (
@@ -117,12 +120,21 @@ export function PlatformPricesFields({ idPrefix, rows, cost, onChange }: {
                 </Button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {money(i, "price", "Preço de venda (R$)")}
               {money(i, "fee", "Taxa da plataforma (R$)", auto.toFixed(2))}
-              {money(i, "ads", "Publicidade (R$)", "0,00")}
-              {money(i, "freight", "Frete (R$)", "0,00")}
               {money(i, "other", "Outros custos (R$)", "0,00")}
+              {money(i, "freight", "Frete (R$)", "0,00")}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${idPrefix}-other-description-${i}`}>Descrição dos outros custos</Label>
+              <Input
+                id={`${idPrefix}-other-description-${i}`}
+                maxLength={300}
+                placeholder="Ex.: parcelamento no Mercado Pago"
+                value={r.otherDescription ?? ""}
+                onChange={(e) => patch(i, { otherDescription: e.target.value })}
+              />
             </div>
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
               <span className="text-muted-foreground">
@@ -145,7 +157,7 @@ export function PlatformPricesFields({ idPrefix, rows, cost, onChange }: {
       </div>
       <p className="text-xs text-muted-foreground">
         O primeiro preço é o principal: é ele que a venda puxa. A taxa é calculada sozinha pela plataforma; digite um valor só se quiser corrigir.
-        Publicidade, frete e outros custos são por peça e entram só nesta estimativa de margem.
+        Frete e outros custos são por peça e entram só nesta estimativa de margem. Publicidade deve ser lançada somente em Despesas.
       </p>
     </div>
   );
