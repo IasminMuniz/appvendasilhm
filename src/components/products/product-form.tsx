@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { COLORS, SIZES, calcMargin } from "@/lib/clothing";
+import { COLORS, SIZES } from "@/lib/clothing";
+import { type PlatformPrice, normalizePlatformPrices } from "@/lib/platform-prices";
+import { PlatformPricesFields, fromPlatformRows, toPlatformRows } from "@/components/products/platform-prices";
 import { listSuppliers } from "@/lib/store.functions";
 import { Pick } from "@/components/products/model-form";
 
@@ -14,6 +16,8 @@ export interface VariationFormValues {
   color: string;
   size: string;
   price: number;
+  /** Preços por plataforma; o primeiro é o principal (igual a `price`). */
+  platform_prices: PlatformPrice[];
   cost: number;
   stock: number;
   condition: "novo" | "seminovo";
@@ -29,6 +33,7 @@ export function variationToFormValues(p: any): VariationFormValues {
     color: p.color ?? "",
     size: p.size ?? "",
     price: Number(p.price ?? 0),
+    platform_prices: normalizePlatformPrices(p.platform_prices, Number(p.price ?? 0)),
     cost: Number(p.cost ?? 0),
     stock: Number(p.stock ?? 0),
     condition: p.condition === "seminovo" ? "seminovo" : "novo",
@@ -46,11 +51,9 @@ export function VariationForm({ initial, sku, pending, error, onSubmit, onCancel
   /** Estoque e custo calculados pelas compras recebidas (campos bloqueados). */
   fromPurchases?: boolean;
 }) {
-  const [f, setF] = useState({ ...initial, price: String(initial.price), cost: String(initial.cost), stock: String(initial.stock) });
+  const [f, setF] = useState({ ...initial, prices: toPlatformRows(initial.platform_prices), cost: String(initial.cost), stock: String(initial.stock) });
   const set = (patch: Partial<typeof f>) => setF((p) => ({ ...p, ...patch }));
-  const price = Number(f.price || 0);
   const cost = Number(f.cost || 0);
-  const margin = calcMargin(price, cost);
   const withCode = COLORS.map((c) => ({ value: c.value, label: `${c.value} (${c.code})` }));
   const colorOptions = !f.color || COLORS.some((c) => c.value === f.color) ? withCode : [...withCode, { value: f.color, label: f.color }];
   return (
@@ -58,7 +61,9 @@ export function VariationForm({ initial, sku, pending, error, onSubmit, onCancel
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit({ ...f, price, cost, stock: Number(f.stock || 0) });
+        const { prices, ...rest } = f;
+        const platform_prices = fromPlatformRows(prices);
+        onSubmit({ ...rest, price: platform_prices[0]?.price ?? 0, platform_prices, cost, stock: Number(f.stock || 0) });
       }}
     >
       <div className="space-y-2">
@@ -88,22 +93,11 @@ export function VariationForm({ initial, sku, pending, error, onSubmit, onCancel
         <p className="break-all font-mono text-lg font-semibold">{sku ?? "Gerado ao salvar, com estilo, cor, padrão e tamanho"}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label htmlFor="price">Preço de venda (R$)</Label>
-          <Input id="price" type="number" min="0" step="0.01" value={f.price} onChange={(e) => set({ price: e.target.value })} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="cost">{fromPurchases ? "Custo médio (R$)" : "Custo (R$)"}</Label>
-          <Input id="cost" type="number" min="0" step="0.01" value={f.cost} disabled={fromPurchases} onChange={(e) => set({ cost: e.target.value })} />
-        </div>
-        <div className="space-y-2">
-          <Label>Margem</Label>
-          <p className={`flex h-9 items-center text-lg font-semibold ${margin < 0 ? "text-destructive" : ""}`}>
-            {margin.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
-          </p>
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="cost">{fromPurchases ? "Custo médio (R$)" : "Custo (R$)"}</Label>
+        <Input id="cost" type="number" min="0" step="0.01" className="sm:max-w-48" value={f.cost} disabled={fromPurchases} onChange={(e) => set({ cost: e.target.value })} />
       </div>
+      <PlatformPricesFields idPrefix="price" rows={f.prices} cost={cost} onChange={(prices) => set({ prices })} />
       <div className="space-y-2">
         <Label htmlFor="stock">Estoque</Label>
         <Input id="stock" type="number" min="0" value={f.stock} disabled={fromPurchases} onChange={(e) => set({ stock: e.target.value })} />

@@ -1,10 +1,11 @@
 import { Checkbox } from "@/components/ui/checkbox";
+import { type PlatformPriceRow, PlatformPricesFields, fromPlatformRows } from "@/components/products/platform-prices";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   COLORS, DEFAULT_PRODUCT_TYPE, MATERIALS, PATTERNS, PRODUCT_TYPES, SIZES,
-  type ProductType, calcMargin, isShoe, normalizeStyle, productStyles, stylesFor,
+  type ProductType, isShoe, normalizeStyle, productStyles, stylesFor,
 } from "@/lib/clothing";
 
 export interface ModelFormValues {
@@ -45,21 +46,22 @@ export function modelToFormValues(m: any): ModelFormValues {
 export interface BatchFormValues {
   color: string;
   sizes: Record<string, string>;
-  price: string;
+  prices: PlatformPriceRow[];
   cost: string;
   condition: "novo" | "seminovo";
   condition_notes: string;
 }
 
 export const emptyBatch: BatchFormValues = {
-  color: "", sizes: {}, price: "", cost: "", condition: "novo", condition_notes: "",
+  color: "", sizes: {}, prices: [{ platform: "Pessoal", price: "", fee: "", ads: "", freight: "", other: "" }], cost: "", condition: "novo", condition_notes: "",
 };
 
 export function toBatchInput(b: BatchFormValues) {
   return {
     color: b.color,
     sizes: SIZES.filter((s) => s in b.sizes).map((s) => ({ size: s, quantity: Number(b.sizes[s] || 0) })),
-    price: Number(b.price || 0),
+    price: fromPlatformRows(b.prices)[0]?.price ?? 0,
+    platform_prices: fromPlatformRows(b.prices),
     cost: Number(b.cost || 0),
     condition: b.condition,
     condition_notes: b.condition_notes,
@@ -163,7 +165,6 @@ export function BatchFields({ value, onChange }: { value: BatchFormValues; onCha
     else next[size] = "1";
     set({ sizes: next });
   };
-  const margin = calcMargin(Number(value.price || 0), Number(value.cost || 0));
   const count = Object.keys(value.sizes).length;
   return (
     <div className="space-y-4">
@@ -212,22 +213,11 @@ export function BatchFields({ value, onChange }: { value: BatchFormValues; onCha
         </div>
         {count > 0 && <p className="text-xs text-muted-foreground">{count} variação(ões) serão criadas.</p>}
       </fieldset>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label htmlFor="batch-price">Preço de venda (R$)</Label>
-          <Input id="batch-price" type="number" min="0" step="0.01" value={value.price} onChange={(e) => set({ price: e.target.value })} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="batch-cost">Custo inicial (R$)</Label>
-          <Input id="batch-cost" type="number" min="0" step="0.01" value={value.cost} onChange={(e) => set({ cost: e.target.value })} />
-        </div>
-        <div className="space-y-2">
-          <Label>Margem</Label>
-          <p className={`flex h-9 items-center text-lg font-semibold ${margin < 0 ? "text-destructive" : ""}`}>
-            {margin.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
-          </p>
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="batch-cost">Custo inicial (R$)</Label>
+        <Input id="batch-cost" type="number" min="0" step="0.01" className="sm:max-w-48" value={value.cost} onChange={(e) => set({ cost: e.target.value })} />
       </div>
+      <PlatformPricesFields idPrefix="batch-price" rows={value.prices} cost={Number(value.cost || 0)} onChange={(prices) => set({ prices })} />
       <p className="text-xs text-muted-foreground">
         O custo inicial vale só até você lançar a compra: depois, o custo passa a ser a média das compras recebidas, e o fornecedor fica registrado na compra.
       </p>

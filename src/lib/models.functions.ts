@@ -46,12 +46,27 @@ const modelSchema = z.object({
   active: z.boolean().default(true),
 });
 
+const platformPricesSchema = z
+  .array(
+    z.object({
+      platform: z.string().trim().min(1).max(40),
+      price: z.coerce.number().min(0),
+      fee: z.coerce.number().min(0).nullable().default(null),
+      ads: z.coerce.number().min(0).default(0),
+      freight: z.coerce.number().min(0).default(0),
+      other: z.coerce.number().min(0).default(0),
+    }),
+  )
+  .max(10)
+  .default([]);
+
 const batchSchema = z.object({
   color: z.string().min(1, "Escolha a cor").max(80),
   sizes: z
     .array(z.object({ size: z.string().min(1).max(20), quantity: z.coerce.number().int().min(0).max(9999) }))
     .min(1, "Marque pelo menos um tamanho"),
   price: z.coerce.number().min(0).default(0),
+  platform_prices: platformPricesSchema,
   cost: z.coerce.number().min(0).default(0),
   condition: z.enum(["novo", "seminovo"]).default("novo"),
   condition_notes: text(300),
@@ -261,6 +276,7 @@ const variationSchema = z.object({
   color: text(80),
   size: text(20),
   price: z.coerce.number().min(0, "Preço deve ser maior ou igual a zero"),
+  platform_prices: platformPricesSchema,
   cost: z.coerce.number().min(0).default(0),
   stock: z.coerce.number().int().min(0).default(0),
   condition: z.enum(["novo", "seminovo"]).default("novo"),
@@ -312,6 +328,7 @@ export const updateVariation = createServerFn({ method: "POST" })
         color: data.color || null,
         size: data.size || null,
         price: data.price,
+        platform_prices: data.platform_prices,
         cost,
         margin_percent: calcMargin(data.price, cost),
         ...(hasPurchases ? {} : { stock: data.stock, ...(current.stock_baseline != null ? { stock_baseline: current.stock_baseline + data.stock - current.stock } : {}) }),

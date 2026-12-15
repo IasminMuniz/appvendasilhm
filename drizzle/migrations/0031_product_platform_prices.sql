@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS platform_prices jsonb NOT NULL DEFAULT '[]'::jsonb;
+COMMENT ON COLUMN public.products.platform_prices IS 'Preços por plataforma: [{platform, price, fee|null, ads, freight, other}]. O primeiro é o preço principal (products.price).';

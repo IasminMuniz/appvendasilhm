@@ -1,3 +1,4 @@
+import type { PlatformPrice } from "@/lib/platform-prices";
 import { buildSku, calcMargin, nextModelNumber } from "@/lib/clothing";
 import { type SupplierPurchase, variationName, weightedAverageCost } from "@/lib/catalog";
 
@@ -20,6 +21,8 @@ export interface VariationBatch {
   color: string;
   sizes: { size: string; quantity: number }[];
   price: number;
+  /** Preços por plataforma; o primeiro é o principal (igual a `price`). */
+  platform_prices?: PlatformPrice[];
   cost: number;
   condition: "novo" | "seminovo";
   condition_notes?: string | null;
@@ -73,6 +76,7 @@ export async function createVariations(supabase: Sb, model: ModelLike, batch: Va
     sku: buildSku({ style: model.style, color: batch.color, pattern: model.pattern, model_number: number, size: s.size }),
     cost: batch.cost,
     price: batch.price,
+    platform_prices: batch.platform_prices ?? [],
     margin_percent: calcMargin(batch.price, batch.cost),
     stock: s.quantity,
     active: true,

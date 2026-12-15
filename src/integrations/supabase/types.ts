@@ -1230,6 +1230,7 @@ export type Database = {
           model_number: number | null
           name: string
           pattern: string | null
+          platform_prices: NonNullable<Json>
           price: number
           product_type: string
           purpose: string | null
@@ -1268,6 +1269,7 @@ export type Database = {
           model_number?: number | null
           name: string
           pattern?: string | null
+          platform_prices?: NonNullable<Json>
           price: number
           product_type?: string
           purpose?: string | null
@@ -1304,6 +1306,7 @@ export type Database = {
           model_number?: number | null
           name?: string
           pattern?: string | null
+          platform_prices?: NonNullable<Json>
           price?: number
           product_type?: string
           purpose?: string | null

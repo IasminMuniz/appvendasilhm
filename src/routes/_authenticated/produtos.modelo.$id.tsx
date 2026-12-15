@@ -1,3 +1,4 @@
+import { calcPlatformPrice, normalizePlatformPrices } from "@/lib/platform-prices";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
@@ -196,12 +197,12 @@ function ModelPage() {
                       <td className="whitespace-nowrap px-2 py-1.5 font-mono text-xs text-muted-foreground">{v.sku ?? "Sem SKU"}</td>
                       <td className="px-2 py-1.5">{v.condition === "seminovo" ? "Seminovo" : "Novo"}</td>
                       <td className="px-2 py-1.5 text-right font-medium">{Number(v.stock ?? 0)}</td>
-                      <td className="whitespace-nowrap px-2 py-1.5 text-right">{formatCurrency(Number(v.price ?? 0))}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 text-right"><PlatformCells variation={v} show="price" /></td>
                       <td className="whitespace-nowrap px-2 py-1.5 text-right">
                         {formatCurrency(Number(v.cost ?? 0))}
                         {data.purchased.includes(v.id) && <span className="block text-xs text-muted-foreground">médio</span>}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5 text-right">{Number(v.margin_percent ?? 0).toLocaleString("pt-BR")}%</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 text-right"><PlatformCells variation={v} show="margin" /></td>
                       <td className="px-2 py-1.5">
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="outline" asChild>
@@ -324,5 +325,27 @@ function ModelPage() {
         );
       })}
     </div>
+  );
+}
+
+/** Preço ou margem de cada plataforma da variação, uma por linha. */
+function PlatformCells({ variation, show }: {
+  variation: { price: number | null; cost: number | null; platform_prices: unknown };
+  show: "price" | "margin";
+}) {
+  const rows = normalizePlatformPrices(variation.platform_prices, Number(variation.price ?? 0));
+  const cost = Number(variation.cost ?? 0);
+  return (
+    <>
+      {rows.map((r, i) => {
+        const margin = calcPlatformPrice(r, cost).margin;
+        return (
+          <span key={i} className={`block ${show === "margin" && margin < 0 ? "text-destructive" : ""}`}>
+            {show === "price" ? formatCurrency(r.price) : `${margin.toLocaleString("pt-BR")}%`}
+            <span className="ml-1 text-xs text-muted-foreground">{r.platform}</span>
+          </span>
+        );
+      })}
+    </>
   );
 }
